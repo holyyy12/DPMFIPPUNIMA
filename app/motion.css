@@ -23,7 +23,7 @@
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: #06231b;
+  background: #041c15;
 }
 .v5-home-hero::before,
 .v5-about-hero::before,
@@ -42,7 +42,7 @@
 .m-journey {
   --p: 1;
   margin-top: 0;
-  background: #06231b;
+  background: #041c15;
   color: #fff;
 }
 .m-journey-stage {
@@ -59,7 +59,7 @@
   margin: 0;
   font-family: var(--font-display), sans-serif;
   font-size: clamp(30px, 4vw, 56px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.12;
   letter-spacing: -0.025em;
   text-wrap: balance;
@@ -72,10 +72,10 @@
   padding: 0 20px;
   border: 1px solid #ffffff59;
   border-radius: 10px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .m-journey-actions a svg {
-  width: 17px;
+  width: 18px;
 }
 .m-route {
   position: relative;
@@ -101,7 +101,7 @@
   stroke-dashoffset: calc(1 - var(--p));
 }
 .m-route > svg > circle {
-  fill: #06231b;
+  fill: #041c15;
   stroke: #ffffff70;
   stroke-width: 2.5;
 }
@@ -133,7 +133,7 @@
   margin: 0;
   font-family: var(--font-display), sans-serif;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .m-route li p {
   margin: 6px 0 0;
@@ -149,9 +149,14 @@
   font-size: 20px;
 }
 @media (min-width: 901px) {
+  .m-journey-stage {
+    padding-bottom: 120px;
+  }
   .m-route {
     width: min(100%, 150vh);
-    margin: clamp(48px, 8vh, 80px) 0 0 -22px;
+    /* The last stage stands above its point, so the route starts low enough
+       to keep that text clear of the buttons. */
+    margin: calc(232px - min(10.8%, 16.2vh)) 0 0 -22px;
   }
   .m-route li {
     position: absolute;
@@ -185,7 +190,7 @@
     top: 0;
     bottom: 0;
     width: 3px;
-    border-radius: 9px;
+    border-radius: 10px;
     background: #ffffff2e;
   }
   .m-route ol::after {
@@ -210,7 +215,7 @@
     height: 19px;
     border: 3px solid #7f9e93;
     border-radius: 50%;
-    background: #06231b;
+    background: #041c15;
   }
   .m-route li.on::before {
     border-color: #e4ae43;
@@ -370,7 +375,7 @@
       fill 0.3s ease,
       stroke 0.3s ease;
   }
-  @media (min-width: 901px) and (min-height: 620px) {
+  @media (min-width: 901px) and (min-height: 680px) and (min-aspect-ratio: 1/1) {
     .m-journey {
       height: 300vh;
     }
@@ -451,7 +456,7 @@
   position: absolute;
   inset: 0 0 auto;
   height: var(--marker-h);
-  border-radius: 6px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.14);
   box-shadow: inset 3px 0 #e4ae43;
   transform: translateY(var(--marker-y));

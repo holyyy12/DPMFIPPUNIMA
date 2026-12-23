@@ -1,9 +1,6 @@
 export const teamPhoto = '/dpm-2026-2027.webp';
 /** The six members without the banner lettering, for small screens. */
 const teamPhotoPeople = '/dpm-2026-2027-people.webp';
-/** Wide crop of the same picture, for thumbnails. */
-export const teamPhotoCrop = '/dpm-2026-2027-crop.webp';
-
 /** The team photo, framed so that all six members stay visible at any width. */
 export function TeamPhoto() {
   return (

@@ -6,7 +6,7 @@ import './refresh.css';
 import './motion.css';
 import { MotionStage } from '@/components/motion';
 import { siteOrigin } from '@/lib/site';
-import { supabaseRpc } from '@/lib/supabase/rest';
+import { publicSnapshot, siteSharePhoto } from '@/lib/public-snapshot';
 
 const geist = Geist({ variable: '--font-body', subsets: ['latin'] });
 const display = Bricolage_Grotesque({
@@ -15,21 +15,10 @@ const display = Bricolage_Grotesque({
 });
 
 export async function generateMetadata(): Promise<Metadata> {
-  let home: { favicon?: string; socialPreview?: string } | undefined;
-  try {
-    const snapshot = await supabaseRpc<{ settings?: Record<string, unknown> }>(
-      'get_public_portal_snapshot',
-      {},
-      { noStore: true },
-    );
-    home = snapshot.settings?.['site.home'] as typeof home;
-  } catch {
-    /* build-time fallback */
-  }
-  // Older saved settings still name a picture that was never uploaded.
-  const saved = home?.socialPreview;
-  const preview =
-    saved && saved !== '/og.png' ? saved : '/dpm-2026-2027-crop.webp';
+  // Without data, as during a build, the bundled pictures are used.
+  const settings = (await publicSnapshot().catch(() => null))?.settings;
+  const home = settings?.['site.home'] as { favicon?: string } | undefined;
+  const preview = siteSharePhoto(settings);
   const favicon = home?.favicon || '/dpm-crest.png';
   return {
     metadataBase: new URL(siteOrigin()),

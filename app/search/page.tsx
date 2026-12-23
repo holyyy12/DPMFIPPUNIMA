@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { ArrowRight, Search } from 'lucide-react';
 import { PublicFooter } from '@/components/public-footer';
-import { RouteLine } from '@/components/route-line';
 import { PublicHeader } from '@/components/public-header';
 import {
   emptyPublicPortal,
@@ -92,7 +91,6 @@ export default async function Page({
     <main>
       <PublicHeader />
       <section className="listing-hero">
-        <RouteLine />
         <div className="shell">
           <h1>{hero}</h1>
           <form className="listing-search" action="/search">

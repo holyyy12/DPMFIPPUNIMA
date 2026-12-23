@@ -80,6 +80,10 @@ export const emptyPublicPortal: PublicPortalSnapshot = {
   organizations: [],
 };
 
+// Older entries saved the team photo as a stand-in; that is not their photo.
+const standIn = /^\/(fipp-campus|dpm-2026)/;
+
+/** The entry's own photo, or an empty string when it has none. */
 export function publicAssetUrl(item: PublicContent) {
   const attachments = (
     item.body as
@@ -99,18 +103,16 @@ export function publicAssetUrl(item: PublicContent) {
         /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(m.url ?? m.publicUrl ?? ''),
     );
     const attached = image?.url ?? image?.publicUrl;
-    return attached && /^https?:\/\//.test(attached)
-      ? attached
-      : '/dpm-2026-2027-crop.webp';
+    return attached && /^https?:\/\//.test(attached) ? attached : '';
   }
   const direct = (item.seo as { program?: { image?: string } } | undefined)
     ?.program?.image;
-  if (direct) return direct;
-  if (!item.featured_object_path) return '/dpm-2026-2027-crop.webp';
+  if (direct && !standIn.test(direct)) return direct;
+  if (!item.featured_object_path) return '';
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '');
   return base
     ? `${base}/storage/v1/object/public/${item.featured_bucket ?? 'public-media'}/${item.featured_object_path}`
-    : '/dpm-2026-2027-crop.webp';
+    : '';
 }
 
 export function formatPublicDate(value?: string) {

@@ -2,6 +2,7 @@
 import { EditableMedia } from './editable-media';
 import { uploadFiles } from './admin-rework';
 import type { ContentMedia } from '@/lib/content-media';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
@@ -392,7 +393,7 @@ export function CmsEditorV4() {
     setMediaError('');
     try {
       const uploaded = await uploadFiles(
-        files,
+        await Promise.all(files.map(shrinkPhoto)),
         'public-media',
         8 - attachments.length,
         20 * 1024 * 1024,

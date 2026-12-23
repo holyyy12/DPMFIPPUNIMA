@@ -44,6 +44,7 @@ import {
 } from '@/lib/labels';
 import { AdminNotice, Missing } from './admin-notice';
 import { useAdminPortal } from './use-admin-portal';
+import { shrinkPhoto } from '@/lib/shrink-photo';
 import { useLeaveWarning } from './use-leave-warning';
 
 type Uploaded = {
@@ -851,7 +852,7 @@ export function InsightAdminRework() {
         );
       } else {
         const uploaded = await uploadFiles(
-          files,
+          await Promise.all(files.map(shrinkPhoto)),
           'public-media',
           8,
           20 * 1024 * 1024,

@@ -12,17 +12,14 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle2,
-  Download,
   FileArchive,
   FileText,
-  Images,
   Play,
   Search,
   Vote,
 } from 'lucide-react';
 import { PublicFrame } from './v4-public';
 import { CountUp } from './motion';
-import { RouteLine } from './route-line';
 import { usePublicPortal } from './use-public-portal';
 import {
   formatPublicDate,
@@ -81,7 +78,6 @@ export function Hero({
 }) {
   return (
     <section className="v5-directory-hero">
-      <RouteLine />
       <div className="v5-shell">
         <span>{eyebrow}</span>
         <h1>{title}</h1>
@@ -108,15 +104,18 @@ export function ProgramsPage() {
       <section className="v5-shell v5-program-grid">
         {programs.map((program) => (
           <article key={program.id}>
-            <div
-              className="v5-program-media"
-              style={{ backgroundImage: `url(${program.image})` }}
-            >
-              <span>
-                {program.media === 'video' ? <Play /> : <Images />}
-                {program.media === 'video' ? 'Video' : 'Foto'}
-              </span>
-            </div>
+            {program.image && (
+              <div
+                className="v5-program-media"
+                style={{ backgroundImage: `url(${program.image})` }}
+              >
+                {program.media === 'video' && (
+                  <span>
+                    <Play /> Video
+                  </span>
+                )}
+              </div>
+            )}
             <div>
               <small>{program.unit}</small>
               <h2>{program.title}</h2>
@@ -190,14 +189,15 @@ export function ProgramDetailPage({ slug }: { slug: string }) {
         </Link>
         <div
           className="v5-program-detail-hero"
-          style={{
-            backgroundImage: `linear-gradient(90deg,#043d30dd,#043d3040),url(${program.image})`,
-          }}
+          style={
+            program.image
+              ? {
+                  backgroundImage: `linear-gradient(90deg,#041c15e6,#041c1540),url(${program.image})`,
+                }
+              : undefined
+          }
         >
-          <span>
-            {program.media === 'video' ? <Play /> : <Images />}
-            {program.unit}
-          </span>
+          <span>{program.unit}</span>
           <h1>{program.title}</h1>
           <p>{program.copy}</p>
         </div>
@@ -306,7 +306,9 @@ export function SightPage() {
         <div className="v5-news-grid">
           {news.map((item) => (
             <Link href={`/berita/${item.slug}`} key={item.id}>
-              <img src={publicAssetUrl(item)} alt="" />
+              {publicAssetUrl(item) && (
+                <img src={publicAssetUrl(item)} alt="" />
+              )}
               <span>
                 <b>{item.title}</b>
                 <small>{formatPublicDate(item.published_at)}</small>
@@ -419,9 +421,7 @@ export function TracePage() {
                     label="D-TRACE · Laporan dan surat resmi"
                   />
                 ) : (
-                  <button type="button" disabled title="Berkas belum diunggah">
-                    <Download /> Belum tersedia
-                  </button>
+                  <p className="r-no-file">Berkas belum tersedia</p>
                 )}
               </article>
             );
@@ -554,13 +554,7 @@ export function DarPage() {
                       label={`D-DAR · ${archiveOwner(item)}`}
                     />
                   ) : (
-                    <button
-                      type="button"
-                      disabled
-                      title="Berkas belum diunggah"
-                    >
-                      <Download /> Belum tersedia
-                    </button>
+                    <p className="r-no-file">Berkas belum tersedia</p>
                   )}
                 </article>
               );
@@ -662,7 +656,6 @@ export function OrmawaProfile({ slug }: { slug: string }) {
   return (
     <PublicFrame>
       <section className="v5-ormawa-hero">
-        <RouteLine />
         <div className="v5-shell">
           <OrganizationLogo
             name={item.name}

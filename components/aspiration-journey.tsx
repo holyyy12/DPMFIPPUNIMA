@@ -9,7 +9,8 @@ import { CountUp } from './motion';
 const VIEW = { width: 1200, height: 420 };
 const PATH =
   'M30 250C150 250 200 150 330 170C460 190 510 265 640 245C770 225 820 130 950 130';
-const PINNED = '(min-width: 901px) and (min-height: 620px)';
+const PINNED =
+  '(min-width: 901px) and (min-height: 680px) and (min-aspect-ratio: 1/1)';
 const REDUCED = '(prefers-reduced-motion: reduce)';
 
 const stages = [
@@ -82,7 +83,10 @@ export function AspirationJourney({
         // Land a little early so the finished route can be read before release.
         return clamp(-box.top / ((box.height - view) * 0.88));
       }
-      const box = steps.getBoundingClientRect();
+      // On wide screens the stages float, so the drawing gives the height.
+      const box = (
+        window.innerWidth > 900 ? (steps.parentElement ?? steps) : steps
+      ).getBoundingClientRect();
       return clamp((view * 0.65 - box.top) / box.height);
     };
 

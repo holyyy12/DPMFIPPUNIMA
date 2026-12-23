@@ -6,7 +6,7 @@
   --r-muted: #66756e;
   --r-line: #14201b1a;
   --r-soft: #f4f6f4;
-  --r-night: #06231b;
+  --r-night: #041c15;
   --r-green: #006047;
   --r-green-deep: #004b37;
   --r-gold: #e4ae43;
@@ -60,7 +60,7 @@ main > .listing-hero h1 {
   font-family: var(--font-display), sans-serif;
   font-size: 18px;
   line-height: 20px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .v5-brand small {
   margin-top: 0;
@@ -94,8 +94,8 @@ main > .listing-hero h1 {
   background: rgb(127 127 127 / 16%);
 }
 .r-nav-search svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 
 /* Home header sits on the photo until the page scrolls. */
@@ -159,7 +159,7 @@ html:not([data-scrolled])
   margin: 0;
   color: #fff;
   font-size: clamp(40px, 4.9vw, 68px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.04;
   letter-spacing: -0.03em;
 }
@@ -192,11 +192,11 @@ html:not([data-scrolled])
 }
 .v5-hero-copy > div a.v6-cta-secondary {
   border-color: #ffffff80;
-  background: #06231b59 !important;
+  background: #041c1559 !important;
   color: #fff !important;
 }
 .v5-hero-copy > div a.v6-cta-secondary:hover {
-  background: #06231bb3 !important;
+  background: #041c15b3 !important;
 }
 .r-facts {
   display: grid;
@@ -218,7 +218,7 @@ html:not([data-scrolled])
   margin: 0;
   font-family: var(--font-display), sans-serif;
   font-size: 40px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
 }
 .v5-public .r-hero-status {
@@ -325,7 +325,7 @@ html:not([data-scrolled])
 }
 .r-news-list .r-photo {
   aspect-ratio: 4 / 3;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .r-news-list b {
   display: block;
@@ -390,7 +390,7 @@ html:not([data-scrolled])
 }
 .r-survey {
   padding: 32px;
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--r-soft);
 }
 .r-survey header {
@@ -467,7 +467,7 @@ html:not([data-scrolled])
   color: var(--r-green);
   font-family: var(--font-display), sans-serif;
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .r-ormawa-list > a > img:first-child {
   padding: 14px;
@@ -528,7 +528,7 @@ html:not([data-scrolled])
   background: #0c3a2d;
 }
 .v4-public-cta svg {
-  width: 20px;
+  width: 18px;
 }
 .r-footer {
   padding-top: 72px;
@@ -577,7 +577,7 @@ html:not([data-scrolled])
   color: #fff;
   font-family: var(--font-display), sans-serif;
   font-size: 20px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 24px;
 }
 .r-footer-brand small {
@@ -643,7 +643,7 @@ html:not([data-scrolled])
   }
 }
 
-/* Inner page heroes share the night surface and the route line. */
+/* Inner page heroes share the night surface. */
 .v5-directory-hero,
 .v5-ddas-intro,
 .v5-ormawa-hero,
@@ -726,7 +726,7 @@ main > .listing-hero p {
   margin: 12px 0 0;
   color: #fff;
   font-size: clamp(38px, 4.6vw, 60px);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.06;
   letter-spacing: -0.03em;
 }
@@ -748,7 +748,7 @@ main > .listing-hero p {
   max-width: 100%;
   margin-top: 28px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: #fff;
   color: var(--r-ink);
 }
@@ -831,12 +831,12 @@ main > .listing-hero p {
   margin: -28px max(32px, calc((100% - 1320px) / 2)) 0;
   padding: 6px;
   border-color: var(--r-line);
-  border-radius: 14px;
+  border-radius: 16px;
   gap: 4px;
 }
 .v5-public .v5-domain-tabs a {
   padding: 10px 20px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: transparent;
   font-size: 15px;
   font-weight: 600;
@@ -907,7 +907,7 @@ main > .listing-hero p {
 }
 .v5-trace-list article {
   border-color: var(--r-line);
-  border-radius: 14px;
+  border-radius: 16px;
 }
 .v5-trace-list h2 {
   font-size: 19px;
@@ -918,7 +918,7 @@ main > .listing-hero p {
 }
 .v5-filter-empty {
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--r-soft);
   font-size: 15px;
 }
@@ -938,7 +938,7 @@ main > .listing-hero p {
   width: 88px;
   height: 88px;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--r-soft);
 }
 .v5-public .v6-org-people small {
@@ -954,12 +954,12 @@ main > .listing-hero p {
   font-size: 14px;
 }
 .v5-about-ormawa {
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--r-night);
 }
 .v4-article-image,
 .v5-program-detail-hero {
-  border-radius: 20px;
+  border-radius: 16px;
 }
 .v4-article-layout {
   padding-block: 48px 0;
@@ -1094,7 +1094,10 @@ main > .listing-hero p {
   main > .info-hero,
   main > .listing-hero {
     min-height: 0;
-    padding-block: 48px 116px;
+    padding-block: 48px;
+  }
+  .v5-ddas-intro {
+    padding-bottom: 116px;
   }
   .v5-about-hero {
     min-height: 600px;
@@ -1169,7 +1172,7 @@ main > .listing-hero p {
   background: var(--r-gold);
   color: #10261e;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .v4-admin-profile b {
   font-size: 14px;
@@ -1194,17 +1197,17 @@ main > .listing-hero p {
   font-size: 13px;
 }
 .v4-admin > aside > nav > a {
-  min-height: 38px;
+  height: 36px;
   gap: 10px;
   padding: 0 12px;
-  border-radius: 8px;
+  border-radius: 10px;
   color: #dce8e3;
   font-size: 14px;
 }
 .v4-admin > aside > nav > a > svg {
   width: 18px;
   height: 18px;
-  stroke-width: 1.75;
+  stroke-width: 1.5;
 }
 .v4-admin > aside > nav > a:not(.active):hover {
   background: #ffffff0f;
@@ -1214,11 +1217,11 @@ main > .listing-hero p {
   font-weight: 600;
 }
 .v4-admin nav a i {
-  padding: 1px 7px;
+  padding: 1px 8px;
   background: var(--r-gold);
   color: #10261e;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .v4-admin-top {
   position: sticky;
@@ -1245,7 +1248,7 @@ main > .listing-hero p {
   top: 2px;
   right: 2px;
   background: #b3261e;
-  font-size: 11px;
+  font-size: 12px;
 }
 .v4-admin-foot {
   background: transparent;
@@ -1278,7 +1281,7 @@ main > .listing-hero p {
 .v4-comment-stats article,
 .v4-case-summary {
   border-color: var(--r-line);
-  border-radius: 14px;
+  border-radius: 16px;
   box-shadow: none;
 }
 .v4-panel h2 {
@@ -1295,7 +1298,7 @@ main > .listing-hero p {
   font-weight: 500;
 }
 .v4-panel header > a svg {
-  width: 16px;
+  width: 18px;
 }
 .v4-panel button,
 .v4-admin-title button {
@@ -1319,7 +1322,7 @@ main > .listing-hero p {
   border-radius: var(--r-control);
 }
 .v5-admin-message {
-  border-radius: 12px;
+  border-radius: 10px;
 }
 .v4-table > div {
   background: transparent;
@@ -1353,7 +1356,7 @@ main > .listing-hero p {
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 0;
   border: 1px solid var(--r-line);
-  border-radius: 14px;
+  border-radius: 16px;
   background: #fff;
 }
 .r-stats article {
@@ -1551,16 +1554,18 @@ main > .listing-hero p {
   justify-items: end;
   padding-inline: max(20px, 8vw);
   background:
-    linear-gradient(270deg, #06231b 36%, rgba(6, 35, 27, 0) 47%),
+    linear-gradient(rgba(4, 28, 21, 0) 78%, #041c15 99%) left top / 100% 57vw
+      no-repeat,
+    linear-gradient(270deg, #041c15 36%, rgba(4, 28, 21, 0) 47%),
     url('/dpm-2026-2027-people.webp') left -11vw top / auto 57vw no-repeat
-      #06231b;
+      #041c15;
 }
 .admin-auth-back {
   color: #fff;
   font-size: 15px;
 }
 .admin-auth-card {
-  border-radius: 20px;
+  border-radius: 16px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.28);
 }
 .admin-auth-card h1 {
@@ -1917,7 +1922,7 @@ main > .listing-hero p {
     justify-items: center;
     padding-top: min(74vw, 460px);
     background: url('/dpm-2026-2027-people.webp') center 48px / 100% auto
-      no-repeat #06231b;
+      no-repeat #041c15;
   }
 }
 
@@ -1981,7 +1986,7 @@ form label.r-proof {
 }
 .r-proof svg {
   flex: none;
-  width: 20px;
+  width: 18px;
 }
 .r-proof :is(b, small) {
   display: block;
@@ -2053,7 +2058,7 @@ form .r-secret > button {
   font-weight: 500;
 }
 .r-services svg {
-  width: 16px;
+  width: 18px;
 }
 .r-report {
   display: flex;
@@ -2114,7 +2119,7 @@ form .r-secret > button {
   gap: 12px;
   width: min(400px, calc(100vw - 32px));
   padding: 16px;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--r-night);
   color: #fff;
   box-shadow: 0 12px 32px #14201b33;
@@ -2124,8 +2129,8 @@ form .r-secret > button {
 }
 .r-toast svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .r-toast p {
   flex: 1;
@@ -2165,7 +2170,7 @@ form .r-secret > button {
   cursor: pointer;
 }
 .r-failed svg {
-  width: 16px;
+  width: 18px;
 }
 .r-missing {
   margin: 0;
@@ -2252,18 +2257,19 @@ form .r-secret > button {
   all: unset;
 }
 .v4-admin aside nav a > span > small {
-  display: block;
+  overflow: hidden;
   margin: 0;
   padding: 0;
+  color: #a9c2b8;
   font-size: 12px;
   font-weight: 400;
-  opacity: 0.72;
+  text-overflow: ellipsis;
 }
 .v9-media-grid article > img {
   flex: none;
   width: 64px;
   height: 64px;
-  border-radius: 8px;
+  border-radius: 10px;
   object-fit: cover;
 }
 .r-copy {
@@ -2380,7 +2386,7 @@ main > .listing-hero .listing-search input {
 }
 .listing-search > svg {
   flex: none;
-  width: 20px;
+  width: 18px;
   color: var(--r-muted);
 }
 .r-permissions > span {
@@ -2433,8 +2439,8 @@ main > .listing-hero .listing-search input {
 }
 .r-device > svg {
   flex: none;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   color: var(--r-muted);
 }
 .r-device[data-on] > svg {
@@ -2459,7 +2465,7 @@ main > .listing-hero .listing-search input {
   min-height: 40px;
   padding: 0 16px;
   border: 1px solid var(--r-line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   color: var(--r-ink);
   font-weight: 500;
@@ -2525,7 +2531,7 @@ main > .listing-hero .listing-search input {
   min-height: 96px;
   padding: 12px;
   border: 1px solid var(--r-line);
-  border-radius: 8px;
+  border-radius: 10px;
   font: inherit;
 }
 .r-closed {
@@ -2576,7 +2582,7 @@ main > .listing-hero .listing-search input {
   align-items: center;
   min-height: 40px;
   padding: 0 16px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--r-green);
   color: #fff;
   font-weight: 500;
@@ -2609,8 +2615,7 @@ main > .listing-hero .listing-search input {
   gap: 8px;
   margin: 16px 0;
   padding: 12px 16px;
-  border-left: 3px solid var(--r-gold);
-  border-radius: 4px;
+  border-radius: var(--r-control);
   background: #fbf6e8;
   color: var(--r-ink);
   font-size: 15px;
@@ -2737,7 +2742,7 @@ a.r-ask svg {
   min-height: 36px;
   padding: 0 8px;
   border: 1px solid var(--r-line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   font: inherit;
 }
@@ -2760,7 +2765,7 @@ a.r-ask svg {
   min-height: 44px;
   padding: 0 12px;
   border: 1px solid var(--r-line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   color: var(--r-ink);
   font: inherit;
@@ -2827,7 +2832,7 @@ a.r-ask svg {
   margin-top: 4px;
   padding: 0 12px;
   border: 1px solid var(--v6-border);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
 }
 .v5-admin-list article form button {
@@ -2973,8 +2978,8 @@ a.r-ask svg {
   background: var(--r-soft);
 }
 .r-google svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
 }
 .r-or {
   display: flex;
@@ -3302,7 +3307,7 @@ main > .search-results {
 }
 .empty-state {
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--r-soft);
 }
 @media (max-width: 620px) {
@@ -3428,7 +3433,7 @@ main > .search-results {
   background: var(--r-soft);
   color: var(--r-green);
   font-family: var(--font-display), sans-serif;
-  font-weight: 700;
+  font-weight: 600;
   text-align: center;
 }
 .v5-public .v5-ormawa-grid small {
@@ -3457,6 +3462,91 @@ main > .search-results {
 }
 .v4-pub-grid article > p {
   margin-block: 0;
+}
+
+.v5-public .v4-article-layout > article > small {
+  font-size: 14px;
+}
+.v5-public .v4-article-layout > article > small + p {
+  margin-top: 24px;
+}
+.v4-article-layout aside :is(h3, a b) {
+  font-size: 14px;
+}
+.comments-policy {
+  margin-bottom: 12px;
+}
+/* Form panels: the title and the fields share one left edge. */
+.v4-panel.v5-admin-form:not(.v9-inline-editor):has(> header) {
+  padding: 0 24px 24px;
+}
+.v4-panel.v5-admin-form:not(.v9-inline-editor) > header {
+  margin: 0 0 16px;
+  padding: 20px 0 16px;
+}
+/* Overlap by a pixel, so no light seam shows between two dark sections. */
+.r-team-hero + .m-journey {
+  margin-top: -1px;
+}
+/* One icon weight across the site. */
+.lucide {
+  stroke-width: 1.5;
+}
+/* A missing file is a fact, so it is written as text. */
+.v5-public .r-no-file {
+  margin: 0;
+  color: var(--r-muted);
+  font-size: 14px;
+}
+.v5-public .v5-ddas-intro small {
+  display: block;
+  margin-top: 20px;
+  color: #a9c2b8;
+  font-size: 14px;
+}
+/* Entries without their own photo are plain text. */
+.v5-public .r-news-list > a:not(:has(.r-photo)),
+.v4-article-layout aside > a:not(:has(span)) {
+  grid-template-columns: 1fr;
+}
+.r-lead:not(:has(.r-photo)) > small {
+  margin-top: 0;
+}
+.v5-program-detail-hero {
+  background-color: var(--r-night);
+}
+/* The menu scrolls on its own, so the account stays in view. */
+.v4-admin > aside {
+  height: 100dvh;
+  overflow: hidden;
+}
+.v4-admin > aside > nav {
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 0;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff33 transparent;
+}
+.v4-admin > aside > nav > a > span {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.v4-admin-profile {
+  flex: none;
+}
+@media (max-width: 620px) {
+  .r-jump {
+    gap: 8px;
+  }
+  .r-jump a {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 12px;
+    font-size: 15px;
+  }
 }
 
 /* Document reader: the site's night surface around a paper page. */
@@ -3570,8 +3660,8 @@ main > .search-results {
   :is(.media-preview-header, .pdf-preview-bar)
   :is(a, button)
   svg {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   flex: none;
 }
 .media-preview-dialog :is(a, button, select, .pdf-preview-stage):focus-visible {
@@ -3658,7 +3748,7 @@ main > .search-results {
   height: auto;
   margin: 0 auto;
   background: #fff;
-  box-shadow: 0 2px 16px #06231b29;
+  box-shadow: 0 2px 16px #041c1529;
 }
 .pdf-preview-stage canvas[hidden] {
   display: none;
@@ -3831,7 +3921,7 @@ main > .search-results {
     min-width: 0;
     padding: 16px;
     border: 1px solid var(--r-line);
-    border-radius: 14px;
+    border-radius: 16px;
     background: #fff;
   }
   .v5-archive-table > article > b {
@@ -3848,8 +3938,11 @@ main > .search-results {
   .v5-trace-list article {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .v5-trace-list article > :is(.media-access, button) {
+  .v5-trace-list article > .media-access {
     grid-column: 1 / -1;
+  }
+  .v5-trace-list article > .r-no-file {
+    grid-column: 2;
   }
   :is(.v5-trace-list, .v5-archive-table) .media-access-buttons > * {
     flex: 1;

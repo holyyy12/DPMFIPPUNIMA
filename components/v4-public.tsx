@@ -1,18 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
-import {
-  ArrowRight,
-  Check,
-  Megaphone,
-  Search,
-  Send,
-  ShieldCheck,
-} from 'lucide-react';
+import { ArrowRight, Search, Send } from 'lucide-react';
 import { PublicHeader } from './public-header';
 import { LogoPhilosophy } from './logo-philosophy';
-import { TeamPhoto, teamPhotoCrop } from './team-photo';
+import { TeamPhoto } from './team-photo';
 import { PublicFooter } from './public-footer';
 import { PublicComments } from './public-comments';
 import { HomeSurveyCard } from './home-survey-card';
@@ -34,12 +28,13 @@ import { CountUp, RisingWords } from './motion';
 import { RouteLine } from './route-line';
 
 export function PublicFrame({ children }: { children: React.ReactNode }) {
+  const home = usePathname() === '/';
   return (
     <main className="v4-public v5-public">
       <PublicHeader />
       {children}
       <section className="v4-public-cta">
-        <RouteLine />
+        {home && <RouteLine />}
         <div className="v5-shell">
           <h2>Sampaikan keluhan atau usulan Anda ke DPM</h2>
           <Link href="/ddas">
@@ -156,9 +151,11 @@ export function V4Home() {
           </header>
           <div className={moreNews.length ? 'r-news' : 'r-news r-news-single'}>
             <Link className="r-lead" href={`/berita/${lead.slug}`}>
-              <span className="r-photo">
-                <img src={publicAssetUrl(lead)} alt="" />
-              </span>
+              {publicAssetUrl(lead) && (
+                <span className="r-photo">
+                  <img src={publicAssetUrl(lead)} alt="" />
+                </span>
+              )}
               <small>
                 {formatPublicDate(lead.published_at ?? lead.updated_at)}
               </small>
@@ -169,9 +166,11 @@ export function V4Home() {
               <div className="r-news-list">
                 {moreNews.map((item) => (
                   <Link href={`/berita/${item.slug}`} key={item.id}>
-                    <span className="r-photo">
-                      <img src={publicAssetUrl(item)} alt="" loading="lazy" />
-                    </span>
+                    {publicAssetUrl(item) && (
+                      <span className="r-photo">
+                        <img src={publicAssetUrl(item)} alt="" loading="lazy" />
+                      </span>
+                    )}
                     <span>
                       <small>
                         {formatPublicDate(item.published_at ?? item.updated_at)}
@@ -434,11 +433,7 @@ export function V4Publications() {
   );
   return (
     <PublicFrame>
-      <section
-        className="v4-publication-hero"
-        style={{ '--campus': `url(${teamPhotoCrop})` } as React.CSSProperties}
-      >
-        <RouteLine />
+      <section className="v4-publication-hero">
         <div className="v5-shell">
           <small>Publikasi</small>
           <h1>Semua publikasi</h1>
@@ -530,10 +525,13 @@ export function V4Publications() {
         <div className="v4-pub-grid">
           {filtered.map((p) => (
             <article key={p.id}>
-              <div style={{ backgroundImage: `url(${publicAssetUrl(p)})` }}>
-                <span>{contentType(p.content_type)}</span>
-              </div>
-              <small>{formatPublicDate(p.published_at ?? p.updated_at)}</small>
+              {publicAssetUrl(p) && (
+                <div style={{ backgroundImage: `url(${publicAssetUrl(p)})` }} />
+              )}
+              <small>
+                {contentType(p.content_type)} ·{' '}
+                {formatPublicDate(p.published_at ?? p.updated_at)}
+              </small>
               <h2>{p.title}</h2>
               <p>{p.summary}</p>
               <Link href={`/berita/${p.slug}`}>
@@ -563,12 +561,12 @@ export function V4PublicationDetail({ slug }: { slug: string }) {
     <PublicFrame>
       <section className="v5-shell v4-article-layout">
         <article>
-          <div
-            className="v4-article-image"
-            style={{
-              backgroundImage: `url(${article ? publicAssetUrl(article) : teamPhotoCrop})`,
-            }}
-          />
+          {article && publicAssetUrl(article) && (
+            <div
+              className="v4-article-image"
+              style={{ backgroundImage: `url(${publicAssetUrl(article)})` }}
+            />
+          )}
           <span className="v4-tag">
             {contentType(article?.content_type, 'Berita')}
           </span>
@@ -606,7 +604,11 @@ export function V4PublicationDetail({ slug }: { slug: string }) {
           <h3>Berita terkait</h3>
           {related.map((x) => (
             <Link href={`/berita/${x.slug}`} key={x.slug}>
-              <span style={{ backgroundImage: `url(${publicAssetUrl(x)})` }} />
+              {publicAssetUrl(x) && (
+                <span
+                  style={{ backgroundImage: `url(${publicAssetUrl(x)})` }}
+                />
+              )}
               <b>{x.title}</b>
             </Link>
           ))}
@@ -636,17 +638,9 @@ export function V4Ddas({ emailUpdates }: { emailUpdates: boolean }) {
               <Search /> Lacak aspirasi
             </a>
           </nav>
-          <div>
-            <b>
-              <ShieldCheck /> Isi terenkripsi
-            </b>
-            <b>
-              <Check /> Boleh tanpa nama
-            </b>
-            <b>
-              <Megaphone /> Ada kabar perkembangan
-            </b>
-          </div>
+          <small>
+            Isi terenkripsi, boleh tanpa nama, dan ada kabar perkembangan
+          </small>
         </div>
       </section>
       <DdasWorkspace emailUpdates={emailUpdates} />
