@@ -17,6 +17,8 @@ import { OrganizationEditor, PeriodEditor } from './organization-editor';
 import { can } from '@/lib/admin-portal';
 import { activityLabel, permissionCopy, roleLabel } from '@/lib/labels';
 import { downloadCsv } from '@/lib/csv';
+import { fileFromDataUrl, shrinkPhoto } from '@/lib/shrink-photo';
+import { uploadFiles } from './admin-rework';
 import { AdminNotice } from './admin-notice';
 import { DevicePush } from './device-push';
 import { useAdminPortal } from './use-admin-portal';
@@ -499,6 +501,65 @@ export function OrganizationAdmin() {
     ]);
     setDirty(true);
   };
+  const pickPhoto = async (id: number, picked: File) => {
+    setPhotoError('');
+    if (picked.size > 20 * 1024 * 1024)
+      return setPhotoError('Ukuran foto maksimal 20 MB. Pilih foto lain.');
+    const file = await shrinkPhoto(picked, 1000, 150 * 1024);
+    const reader = new FileReader();
+    reader.onload = () => updateMember(id, 'image', String(reader.result));
+    reader.onerror = () =>
+      setPhotoError('Foto tidak bisa dibaca. Pilih foto lain.');
+    reader.readAsDataURL(file);
+  };
+  // Photos are stored as files; the list only keeps their addresses. Embedding
+  // them made the list too large to send after a few members.
+  const saveMembers = async () => {
+    setBusy(true);
+    setPhotoError('');
+    const saved = [...members];
+    try {
+      for (const [index, member] of saved.entries()) {
+        if (!member.image?.startsWith('data:')) continue;
+        const embedded = fileFromDataUrl(member.image, 'foto-pengurus');
+        if (!embedded)
+          throw new Error(`Foto ${member.name} rusak. Pilih foto lain.`);
+        const [photo] = await uploadFiles(
+          [await shrinkPhoto(embedded, 1000, 150 * 1024)],
+          'public-media',
+          1,
+          20 * 1024 * 1024,
+          { alt: `Foto ${member.name}` },
+        );
+        saved[index] = { ...member, image: photo.publicUrl };
+      }
+    } catch (problem) {
+      // Photos that did arrive are kept, so a retry only sends the rest.
+      setMembers(saved);
+      setPhotoError(
+        problem instanceof Error && problem.message
+          ? problem.message
+          : 'Foto belum terunggah. Periksa koneksi, lalu coba lagi.',
+      );
+      setBusy(false);
+      return;
+    }
+    setMembers(saved);
+    await runAction(
+      'setting.save',
+      {
+        namespace: 'site',
+        key: 'organization_structure',
+        value: saved,
+        isPublic: true,
+      },
+      'Daftar pengurus sudah diperbarui.',
+    ).then(
+      () => setDirty(false),
+      () => undefined,
+    );
+    setBusy(false);
+  };
   // An ORMAWA account only has its own page here.
   if (data.me && !can(data, 'settings') && !can(data, 'superAdmin'))
     return (
@@ -631,21 +692,7 @@ export function OrganizationAdmin() {
                         accept="image/png,image/jpeg,image/webp"
                         onChange={(event) => {
                           const file = event.target.files?.[0];
-                          if (file) {
-                            setPhotoError('');
-                            if (file.size > 2_000_000)
-                              return setPhotoError(
-                                'Ukuran foto maksimal 2 MB. Pilih foto lain.',
-                              );
-                            const reader = new FileReader();
-                            reader.onload = () =>
-                              updateMember(
-                                member.id,
-                                'image',
-                                String(reader.result),
-                              );
-                            reader.readAsDataURL(file);
-                          }
+                          if (file) void pickPhoto(member.id, file);
                         }}
                       />
                     </label>
@@ -721,24 +768,7 @@ export function OrganizationAdmin() {
                 className="primary"
                 type="button"
                 disabled={!dirty || incomplete > 0 || busy}
-                onClick={() => {
-                  setBusy(true);
-                  void runAction(
-                    'setting.save',
-                    {
-                      namespace: 'site',
-                      key: 'organization_structure',
-                      value: members,
-                      isPublic: true,
-                    },
-                    'Daftar pengurus sudah diperbarui.',
-                  )
-                    .then(
-                      () => setDirty(false),
-                      () => undefined,
-                    )
-                    .finally(() => setBusy(false));
-                }}
+                onClick={() => void saveMembers()}
               >
                 <Save /> {busy ? 'Menyimpan…' : 'Simpan daftar pengurus'}
               </button>

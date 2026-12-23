@@ -2192,7 +2192,12 @@ form .r-secret > button {
   z-index: 5;
   bottom: 0;
   border-top: 1px solid var(--r-line);
+  border-radius: 0 0 var(--r-card) var(--r-card);
   background: #fff;
+}
+.v4-panel > header > button {
+  flex: none;
+  white-space: nowrap;
 }
 .r-picker {
   display: block;

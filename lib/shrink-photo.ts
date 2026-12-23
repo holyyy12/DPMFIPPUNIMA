@@ -1,18 +1,19 @@
-const LONGEST = 1600;
-const SMALL = 500 * 1024;
-
 /**
  * Phone photos are several megabytes, and chat apps skip a link picture that
  * heavy. Articles get a lighter copy; other files pass through unchanged.
  */
-export async function shrinkPhoto(file: File): Promise<File> {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size <= SMALL)
+export async function shrinkPhoto(
+  file: File,
+  longest = 1600,
+  small = 500 * 1024,
+): Promise<File> {
+  if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size <= small)
     return file;
   try {
     const picture = await createImageBitmap(file);
     const scale = Math.min(
       1,
-      LONGEST / Math.max(picture.width, picture.height),
+      longest / Math.max(picture.width, picture.height),
     );
     const canvas = document.createElement('canvas');
     canvas.width = Math.round(picture.width * scale);
@@ -35,4 +36,14 @@ export async function shrinkPhoto(file: File): Promise<File> {
     // The original still works; only the link picture may stay hidden.
     return file;
   }
+}
+
+/** Turns a picture that was embedded as text back into a file. */
+export function fileFromDataUrl(url: string, name: string): File | null {
+  const [, type, data] =
+    /^data:(image\/[a-z+.-]+);base64,(.+)$/.exec(url) ?? [];
+  if (!type || !data) return null;
+  const bytes = Uint8Array.from(atob(data), (sign) => sign.charCodeAt(0));
+  const ending = type === 'image/jpeg' ? 'jpg' : type.slice(6);
+  return new File([bytes], `${name}.${ending}`, { type });
 }

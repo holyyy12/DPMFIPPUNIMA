@@ -393,7 +393,7 @@ export function CmsEditorV4() {
     setMediaError('');
     try {
       const uploaded = await uploadFiles(
-        await Promise.all(files.map(shrinkPhoto)),
+        await Promise.all(files.map((file) => shrinkPhoto(file))),
         'public-media',
         8 - attachments.length,
         20 * 1024 * 1024,
