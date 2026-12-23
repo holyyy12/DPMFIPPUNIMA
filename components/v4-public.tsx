@@ -377,11 +377,7 @@ export function V4About() {
           </div>
           <div className="v5-logo-cloud">
             {data.organizations.map((x) => (
-              <Link
-                href={`/ormawa/${x.slug}`}
-                key={x.slug}
-                style={{ background: '#075d46' }}
-              >
+              <Link href={`/ormawa/${x.slug}`} key={x.slug} title={x.name}>
                 <OrganizationLogo
                   name={x.name}
                   shortName={x.shortName}
