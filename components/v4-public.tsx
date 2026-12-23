@@ -361,7 +361,7 @@ export function V4About() {
         {units.map(([unit, people]) => (
           <section className="r-unit" key={unit}>
             <h3>{unit}</h3>
-            <div className="v6-org-people">
+            <div className="v6-org-people r-leaders">
               {people.map((person, index) => (
                 <PersonCard key={person.id ?? index} person={person} />
               ))}
