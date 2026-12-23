@@ -3427,6 +3427,20 @@ main > .search-results {
 .r-survey:empty {
   display: none;
 }
+/* With that section hidden, the ORMAWA heading would touch the scale above. */
+.m-weigh + .r-insight:not(:has(.r-studies, .r-survey > *)) + .r-ormawa {
+  padding-top: 104px;
+}
+@media (max-width: 900px) {
+  .m-weigh + .r-insight:not(:has(.r-studies, .r-survey > *)) + .r-ormawa {
+    padding-top: 72px;
+  }
+}
+@media (max-width: 620px) {
+  .m-weigh + .r-insight:not(:has(.r-studies, .r-survey > *)) + .r-ormawa {
+    padding-top: 56px;
+  }
+}
 .r-insight:not(:has(.r-studies)) {
   grid-template-columns: minmax(0, 640px);
 }
