@@ -1,10 +1,34 @@
+export type Capability =
+  | 'ddas'
+  | 'ddasAll'
+  | 'content'
+  | 'contentAll'
+  | 'publish'
+  | 'approvals'
+  | 'media'
+  | 'comments'
+  | 'iam'
+  | 'audit'
+  | 'settings'
+  | 'superAdmin'
+  | 'ormawaPage';
 export type AdminPortalSnapshot = {
-  me?: { id: string; name: string; email?: string; roles: string[] };
+  me?: {
+    id: string;
+    name: string;
+    email?: string;
+    roles: string[];
+    unitIds?: string[];
+    ormawaUnitIds?: string[];
+    can?: Record<Capability, boolean>;
+  };
   periods: Array<{
     id: string;
     name: string;
     slug: string;
     is_current: boolean;
+    starts_at?: string;
+    ends_at?: string | null;
     status: string;
   }>;
   units: Array<{
@@ -35,6 +59,17 @@ export type AdminPortalSnapshot = {
       ormawaUnitId?: string;
     }>;
   }>;
+  /** Only a Super Admin gets these; null when they could not be read. */
+  registrations?: Array<{
+    id: string;
+    email: string;
+    name: string;
+    role: string;
+    unit: string;
+    code?: string;
+    member?: boolean;
+    createdAt: string;
+  }> | null;
   roles: Array<{
     id: string;
     key: string;
@@ -57,12 +92,32 @@ export type AdminPortalSnapshot = {
     body: unknown;
     status: string;
     visibility?: string;
+    language?: string;
     content_type?: string;
     content_type_id?: string;
     unit_id?: string;
     unit_name?: string;
     updated_at: string;
     published_at?: string;
+  }>;
+  approvals: Array<{
+    id: string;
+    content_id: string;
+    title: string;
+    summary: string;
+    body: unknown;
+    content_type?: string;
+    unit_name?: string;
+    requested_by?: string;
+    status: string;
+    stage: string;
+    decision_source?: string;
+    reason?: string;
+    created_at: string;
+    decision_at?: string;
+    secretary_deadline_at: string;
+    super_admin_deadline_at: string;
+    can_decide: boolean;
   }>;
   contentTypes: Array<{
     id: string;
@@ -77,9 +132,17 @@ export type AdminPortalSnapshot = {
     status: string;
     subject: string;
     priority: string;
-    risk_class: string;
+    category?: string | null;
+    waiting?: 'first' | 'reply' | 'quiet' | null;
+    new_reply?: boolean;
+    first_response_at?: string | null;
+    finished_at?: string | null;
+    rating?: 'helped' | 'partly' | 'not_yet' | null;
+    outcome?: { title: string; summary: string; publishedAt: string } | null;
     assigned_unit?: string;
     assigned_unit_id?: string;
+    assigned_ormawa?: string;
+    assigned_ormawa_unit_id?: string;
     submitted_at: string;
     timeline: Array<{ state: string; message: string; occurredAt: string }>;
   }>;
@@ -118,6 +181,7 @@ export type AdminPortalSnapshot = {
     short_name?: string;
     description: string;
     status: string;
+    ormawa_unit_id?: string;
     members: Array<{
       id: string;
       name: string;
@@ -144,6 +208,8 @@ export type AdminPortalSnapshot = {
     slug: string;
     status: string;
     response_count: number;
+    is_open?: boolean;
+    results?: Array<{ option: string; count: number }>;
     created_at: string;
   }>;
   audit: Array<{
@@ -166,6 +232,7 @@ export const emptyAdminPortal: AdminPortalSnapshot = {
   roles: [],
   permissions: [],
   contents: [],
+  approvals: [],
   contentTypes: [],
   ddasCases: [],
   comments: [],
@@ -177,3 +244,12 @@ export const emptyAdminPortal: AdminPortalSnapshot = {
   surveys: [],
   audit: [],
 };
+
+/** A database that does not report abilities yet keeps showing every menu. */
+export const can = (data: AdminPortalSnapshot, ability: Capability) =>
+  data.me?.can ? data.me.can[ability] : ability !== 'approvals';
+
+/** Cases a handler should look at now: overdue, or with an unread reply. */
+export const needsAnswer = (
+  item: Pick<AdminPortalSnapshot['ddasCases'][number], 'waiting' | 'new_reply'>,
+) => Boolean(item.waiting || item.new_reply);

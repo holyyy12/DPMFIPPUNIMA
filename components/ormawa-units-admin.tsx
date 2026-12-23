@@ -1,6 +1,8 @@
 'use client';
 import { useState } from 'react';
+import { Users } from 'lucide-react';
 import type { AdminPortalSnapshot } from '@/lib/admin-portal';
+import { recordStatus } from '@/lib/labels';
 
 type Props = {
   data: AdminPortalSnapshot;
@@ -10,6 +12,21 @@ type Props = {
     success?: string,
   ) => Promise<unknown>;
 };
+/** Accounts connected to a unit, by name. */
+export function UnitMembers({
+  users,
+}: {
+  users: AdminPortalSnapshot['users'];
+}) {
+  return (
+    <small className="r-members">
+      {users.length
+        ? `Akun: ${users.map((user) => user.display_name).join(', ')}`
+        : 'Belum ada akun'}
+    </small>
+  );
+}
+
 const blankUnit = { id: '', name: '', code: '', description: '' };
 
 export function OrmawaUnitsAdmin({ data, runAction }: Props) {
@@ -22,27 +39,27 @@ export function OrmawaUnitsAdmin({ data, runAction }: Props) {
       <section className="v4-panel">
         <header>
           <div>
-            <h2>ORMAWA Units</h2>
+            <h2>Unit ORMAWA</h2>
             <p>
-              Identitas organisasi untuk akun dengan role ORMAWA. Terpisah dari
-              unit internal DPM.
+              {data.ormawaUnits.length} organisasi yang bisa dipasangkan ke akun
+              ORMAWA dan arsip.
             </p>
           </div>
         </header>
         <div className="v5-admin-list">
           {data.ormawaUnits.map((unit) => (
             <article key={unit.id}>
+              <Users />
               <span style={{ minWidth: 0 }}>
                 <b>{unit.name}</b>
                 <small>
-                  {unit.code} · Role ORMAWA ·{' '}
-                  {
-                    data.users.filter((user) =>
-                      user.roles.some((role) => role.ormawaUnitId === unit.id),
-                    ).length
-                  }{' '}
-                  pengguna
+                  {unit.code} · {recordStatus(unit.status)}
                 </small>
+                <UnitMembers
+                  users={data.users.filter((user) =>
+                    user.roles.some((role) => role.ormawaUnitId === unit.id),
+                  )}
+                />
                 {unit.description && <p>{unit.description}</p>}
               </span>
               {canManage && (
@@ -66,8 +83,7 @@ export function OrmawaUnitsAdmin({ data, runAction }: Props) {
           ))}
           {!data.ormawaUnits.length && (
             <p className="v5-filter-empty">
-              Belum ada ORMAWA Unit. Tambahkan BEM, KPRM, HIMAPSI, atau
-              organisasi lainnya.
+              Belum ada ORMAWA. Tambahkan lewat formulir di samping.
             </p>
           )}
         </div>
@@ -93,8 +109,11 @@ export function OrmawaUnitsAdmin({ data, runAction }: Props) {
             }
           }}
         >
-          <h2>{form.id ? 'Edit ORMAWA Unit' : 'Tambah ORMAWA Unit'}</h2>
-          <p>Unit tidak membuat role baru atau menerbitkan halaman publik.</p>
+          <h2>{form.id ? 'Edit ORMAWA' : 'Tambah ORMAWA'}</h2>
+          <p>
+            Setelah ini, konfirmasi akunnya di tab Pengguna dan hubungkan
+            halamannya di menu Pengurus & ORMAWA.
+          </p>
           <fieldset
             disabled={busy}
             style={{ border: 0, padding: 0, minWidth: 0 }}
@@ -138,8 +157,8 @@ export function OrmawaUnitsAdmin({ data, runAction }: Props) {
               {busy
                 ? 'Menyimpan…'
                 : form.id
-                  ? 'Simpan Perubahan'
-                  : 'Tambah ORMAWA Unit'}
+                  ? 'Simpan perubahan'
+                  : 'Tambah ORMAWA'}
             </button>
             {form.id && (
               <button
@@ -149,7 +168,7 @@ export function OrmawaUnitsAdmin({ data, runAction }: Props) {
                   setError('');
                 }}
               >
-                Batal Edit
+                Batal
               </button>
             )}
           </fieldset>
@@ -192,9 +211,9 @@ export function OrmawaUnitAssignment({
       }}
     >
       <label style={{ display: 'block', marginTop: '0.75rem' }}>
-        ORMAWA Unit
+        ORMAWA
         <select
-          aria-label={`ORMAWA Unit untuk ${user.display_name}`}
+          aria-label={`ORMAWA untuk ${user.display_name}`}
           value={selected}
           disabled={busy}
           style={{ width: '100%', maxWidth: '100%' }}
@@ -205,7 +224,7 @@ export function OrmawaUnitAssignment({
             .filter((unit) => unit.status === 'active')
             .map((unit) => (
               <option key={unit.id} value={unit.id}>
-                {unit.code} — {unit.name}
+                {unit.code} · {unit.name}
               </option>
             ))}
         </select>
@@ -214,7 +233,7 @@ export function OrmawaUnitAssignment({
         type="submit"
         disabled={busy || !selected || selected === current}
       >
-        {busy ? 'Menyimpan…' : 'Simpan Unit'}
+        {busy ? 'Menyimpan…' : 'Simpan'}
       </button>
       {notice && <p role="status">{notice}</p>}
     </form>

@@ -1,27 +1,42 @@
+import Link from 'next/link';
 import { PolicyPage } from '@/components/policy-page';
+
 export default function Page() {
   return (
     <PolicyPage
-      eyebrow="KONTAK RESMI"
-      title="Pilih kanal sesuai kebutuhan."
-      lead="Gunakan D-DAS untuk aspirasi yang memerlukan tiket privat. Halaman kontak ditujukan untuk informasi kelembagaan dan dukungan penggunaan portal."
+      eyebrow="Kontak"
+      title="Hubungi DPM FIPP"
+      lead="Kirim keluhan atau usulan lewat D-DAS supaya Anda bisa melacaknya."
     >
-      <h2>Sekretariat DPM</h2>
+      <h2>Email</h2>
       <p>
-        Kanal dan jam layanan resmi akan ditampilkan setelah diverifikasi oleh
-        pemilik konten periode aktif. Hindari mengirim data sensitif melalui
-        kanal publik.
+        <a href="mailto:dpmfippunima@gmail.com">dpmfippunima@gmail.com</a>
+      </p>
+      <h2>Instagram</h2>
+      <p>
+        <a
+          href="https://www.instagram.com/dpm_fipp_unima/"
+          target="_blank"
+          rel="noreferrer"
+        >
+          @dpm_fipp_unima
+        </a>
+      </p>
+      <h2>Alamat</h2>
+      <p>
+        Kampus FIPP Universitas Negeri Manado, Jl. Kampus Kaaten, Matani Satu,
+        Kota Tomohon, Sulawesi Utara, 95362
+      </p>
+      <h2>Aspirasi mahasiswa</h2>
+      <p>
+        <Link href="/ddas#kirim-aspirasi">Kirim aspirasi</Link> atau{' '}
+        <Link href="/ddas#lacak-aspirasi">lacak aspirasi</Link> yang sudah
+        dikirim. Jangan menulis kode pelacakan di email atau Instagram.
       </p>
       <h2>Keadaan darurat</h2>
       <p>
-        Portal ini bukan kanal darurat, konseling, atau pelaporan tindak pidana.
-        Hubungi layanan kampus atau pihak berwenang yang sesuai bila terdapat
-        risiko keselamatan langsung.
-      </p>
-      <h2>Dukungan aksesibilitas</h2>
-      <p>
-        Laporkan hambatan akses dengan menyebutkan halaman dan tugas yang ingin
-        dilakukan. Jangan sertakan credential privat.
+        Pengurus tidak memantau situs ini sepanjang waktu. Bila keselamatan
+        seseorang terancam, hubungi petugas kampus atau polisi.
       </p>
     </PolicyPage>
   );

@@ -16,7 +16,11 @@ const compiled = ts.transpileModule(source, {
   },
 }).outputText;
 
-async function login({ validPassword = true, active = true } = {}) {
+async function login({
+  validPassword = true,
+  active = true,
+  allowed = true,
+} = {}) {
   const calls = [];
   const cookies = new Map();
   const exports = {};
@@ -26,6 +30,11 @@ async function login({ validPassword = true, active = true } = {}) {
     require: (name) => {
       if (name === 'zod') return { z };
       if (name === 'next/headers') return { cookies: async () => cookies };
+      if (name.endsWith('/request-limit'))
+        return {
+          withinLimit: async () => allowed,
+          limitMessage: () => 'Terlalu banyak percobaan.',
+        };
       if (name.endsWith('/rest'))
         return {
           supabaseConfig: () => ({
@@ -85,6 +94,13 @@ test('password login admits active admins without enrolling or challenging MFA',
   assert.equal(calls.length, 2);
   assert.equal(calls[1], 'check-active-role');
   assert.ok(calls.every((url) => !/factor|challenge|verify/.test(url)));
+});
+
+test('too many attempts stop before the password is checked', async () => {
+  const { response, calls, cookies } = await login({ allowed: false });
+  assert.equal(response.status, 429);
+  assert.equal(calls.length, 0);
+  assert.equal(cookies.size, 0);
 });
 
 test('invalid password never issues a session or queries role admission', async () => {

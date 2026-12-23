@@ -1,55 +1,50 @@
 import type { MetadataRoute } from 'next';
-import { publications } from '@/lib/content/publications';
-import { ormawa, programs } from '@/lib/site-content';
+import type { PublicPortalSnapshot } from '@/lib/public-portal';
+import { siteOrigin } from '@/lib/site';
+import { supabaseRpc } from '@/lib/supabase/rest';
 
-const origin =
-  process.env.NEXT_PUBLIC_SITE_URL ??
-  'https://dpm-fipp-unima.xyrkix.chatgpt.site';
+export const dynamic = 'force-dynamic';
 
-export default function sitemap(): MetadataRoute.Sitemap {
-  const fixed = [
-    '',
-    '/tentang',
-    '/program',
-    '/ddas',
-    '/d-sight',
-    '/d-trace',
-    '/d-dar',
-    '/ormawa',
-    '/berita',
-    '/survei',
-    '/transparansi',
-    '/kebijakan/privasi',
-    '/kebijakan/komentar',
-    '/aksesibilitas',
-    '/kontak',
-    '/status',
-  ];
+const pages = [
+  '',
+  '/tentang',
+  '/program',
+  '/ddas',
+  '/d-sight',
+  '/d-trace',
+  '/d-dar',
+  '/ormawa',
+  '/berita',
+  '/kontak',
+  '/kebijakan/privasi',
+  '/kebijakan/komentar',
+];
 
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const origin = siteOrigin();
+  // Only pages that are really published. Without data the fixed pages remain.
+  const data = await supabaseRpc<PublicPortalSnapshot>(
+    'get_public_portal_snapshot',
+    {},
+    { noStore: true },
+  ).catch(() => null);
   return [
-    ...fixed.map((path) => ({
-      url: `${origin}${path}`,
-      lastModified: new Date('2026-09-01'),
-      changeFrequency: 'weekly' as const,
+    ...pages.map((path) => ({
+      url: origin + path,
       priority: path === '' ? 1 : 0.7,
     })),
-    ...publications.map((item) => ({
-      url: `${origin}/berita/${item.slug}`,
-      lastModified: new Date('2026-08-31'),
-      changeFrequency: 'monthly' as const,
-      priority: 0.6,
-    })),
-    ...programs.map((item) => ({
-      url: `${origin}/program/${item.slug}`,
-      lastModified: new Date('2026-09-01'),
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
-    })),
-    ...ormawa.map((item) => ({
+    ...(data?.contents ?? [])
+      .filter((item) =>
+        ['berita', 'd-sight', 'program'].includes(item.content_type ?? ''),
+      )
+      .map((item) => ({
+        url: `${origin}/${item.content_type === 'program' ? 'program' : 'berita'}/${item.slug}`,
+        lastModified: item.updated_at,
+        priority: 0.6,
+      })),
+    ...(data?.organizations ?? []).map((item) => ({
       url: `${origin}/ormawa/${item.slug}`,
-      lastModified: new Date('2026-09-01'),
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
+      priority: 0.6,
     })),
   ];
 }

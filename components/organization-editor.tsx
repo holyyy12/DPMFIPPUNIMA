@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
-import type { AdminPortalSnapshot } from '@/lib/admin-portal';
+import { can, type AdminPortalSnapshot } from '@/lib/admin-portal';
 import type { ContentMedia } from '@/lib/content-media';
+import { Missing } from './admin-notice';
 import { EditableMedia } from './editable-media';
 import { uploadFiles } from './admin-rework';
 
@@ -23,6 +24,7 @@ export function OrganizationEditor({
     shortName: '',
     description: '',
     programs: '',
+    ormawaUnitId: '',
   };
   const [form, setForm] = useState(empty);
   const [media, setMedia] = useState<ContentMedia[]>([]);
@@ -52,6 +54,7 @@ export function OrganizationEditor({
             shortName: item.short_name ?? '',
             description: item.description,
             programs: item.contact_public?.programs ?? '',
+            ormawaUnitId: item.ormawa_unit_id ?? '',
           }
         : empty,
     );
@@ -61,29 +64,73 @@ export function OrganizationEditor({
     setFiles([]);
     setNotice('');
   }
-  if (!data.me?.roles.includes('super_admin'))
-    return (
-      <p>Hubungi Super Admin untuk membuat atau mengelola halaman ORMAWA.</p>
-    );
+  const superAdmin = can(data, 'superAdmin');
+  const own = superAdmin ? undefined : data.organizations[0];
+  const unit = data.ormawaUnits.find((item) =>
+    data.me?.ormawaUnitIds?.includes(item.id),
+  );
+  useEffect(() => {
+    // An ORMAWA account always works on its one page.
+    if (superAdmin || !unit) return;
+    if (own) choose(own.id);
+    else
+      setForm({
+        ...empty,
+        name: unit.name,
+        shortName: unit.code,
+        slug: unit.code.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+      });
+  }, [own?.id, unit?.id, superAdmin]);
+  if (!superAdmin && !unit)
+    return data.me ? (
+      <p>
+        Akun ini belum terhubung ke ORMAWA. Minta Super Admin menghubungkannya
+        di menu Pengguna & Unit.
+      </p>
+    ) : null;
   return (
     <section className="v4-panel v5-admin-form">
-      <h2>Halaman Perkenalan ORMAWA</h2>
-      <p>
-        Buat langsung tanpa permintaan ORMAWA. Setelah disimpan, halaman
-        tersedia di portal publik.
-      </p>
+      <h2>Halaman ORMAWA</h2>
+      <p>Halaman langsung tampil di situs setelah disimpan.</p>
       <fieldset disabled={busy} style={{ border: 0, padding: 0, minWidth: 0 }}>
-        <label>
-          Pilih halaman
-          <select value={form.id} onChange={(e) => choose(e.target.value)}>
-            <option value="">Buat ORMAWA Baru</option>
-            {data.organizations.map((o) => (
-              <option key={o.id} value={o.id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        {superAdmin && (
+          <label>
+            Halaman yang dibuka
+            <select value={form.id} onChange={(e) => choose(e.target.value)}>
+              <option value="">Halaman baru</option>
+              {data.organizations.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {superAdmin && (
+          <label>
+            Dikelola akun ORMAWA
+            <select
+              value={form.ormawaUnitId}
+              onChange={(e) =>
+                setForm({ ...form, ormawaUnitId: e.target.value })
+              }
+            >
+              <option value="">Belum dihubungkan</option>
+              {data.ormawaUnits
+                .filter(
+                  (item) =>
+                    !data.organizations.some(
+                      (o) => o.ormawa_unit_id === item.id && o.id !== form.id,
+                    ),
+                )
+                .map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+        )}
         <label>
           Nama ORMAWA
           <input
@@ -109,15 +156,17 @@ export function OrganizationEditor({
             onChange={(e) => setForm({ ...form, shortName: e.target.value })}
           />
         </label>
+        {superAdmin && (
+          <label>
+            Alamat halaman (terisi otomatis)
+            <input
+              value={form.slug}
+              onChange={(e) => setForm({ ...form, slug: e.target.value })}
+            />
+          </label>
+        )}
         <label>
-          Alamat halaman
-          <input
-            value={form.slug}
-            onChange={(e) => setForm({ ...form, slug: e.target.value })}
-          />
-        </label>
-        <label>
-          Perkenalan / Informasi
+          Perkenalan
           <textarea
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
@@ -132,7 +181,7 @@ export function OrganizationEditor({
           />
         </label>
         <fieldset className="organization-logo-editor">
-          <legend>Logo ORMAWA</legend>
+          <legend>Logo</legend>
           {logoPreview || logo ? (
             <img
               src={logoPreview || logo}
@@ -165,7 +214,7 @@ export function OrganizationEditor({
                   image.close();
                   setLogoFile(file);
                   setNotice(
-                    'Logo siap diunggah. Tekan Simpan & Terbitkan Halaman.',
+                    'Logo siap. Tekan Simpan dan terbitkan untuk memakainya.',
                   );
                 } catch {
                   setNotice(
@@ -201,6 +250,7 @@ export function OrganizationEditor({
           onFilesChange={setFiles}
           disabled={busy}
         />
+        <Missing items={[!form.name.trim() && 'nama ORMAWA']} />
         <button
           className="primary"
           disabled={!form.name.trim() || !form.slug}
@@ -258,11 +308,11 @@ export function OrganizationEditor({
             })();
           }}
         >
-          Simpan & Terbitkan Halaman
+          {busy ? 'Menyimpan…' : 'Simpan dan terbitkan'}
         </button>
       </fieldset>
       {notice && <p role="status">{notice}</p>}
-      {form.slug && (
+      {form.id && (
         <a href={`/ormawa/${form.slug}`} target="_blank" rel="noreferrer">
           Lihat halaman publik
         </a>
@@ -308,7 +358,7 @@ export function PeriodEditor({
       disabled={busy || !isAdmin}
       style={{ border: 0, padding: 0, minWidth: 0 }}
     >
-      <legend>Periode Kepengurusan</legend>
+      <h2>Periode kepengurusan</h2>
       <label>
         Periode aktif
         <select
@@ -324,16 +374,22 @@ export function PeriodEditor({
           ))}
         </select>
       </label>
-      <p>
-        Mengaktifkan periode mengubah periode acuan situs. Data unit dan konten
-        periode lama tetap disimpan.
-      </p>
+      <p>Periode aktif tampil di situs. Data periode lama tetap tersimpan.</p>
       <button
         type="button"
-        disabled={!selected}
-        onClick={() => void act('period.activate', { id: selected })}
+        disabled={
+          !selected || data.periods.find((p) => p.is_current)?.id === selected
+        }
+        onClick={() => {
+          if (
+            window.confirm(
+              'Ganti periode aktif di seluruh situs? Unit DPM akan mengikuti periode ini.',
+            )
+          )
+            void act('period.activate', { id: selected });
+        }}
       >
-        Aktifkan Periode
+        Jadikan periode aktif
       </button>
       <details>
         <summary>Tambah periode baru</summary>
@@ -379,7 +435,7 @@ export function PeriodEditor({
             })
           }
         >
-          Tambah Periode
+          Tambah periode
         </button>
       </details>
       {!isAdmin && <p>Hanya Super Admin dapat mengubah periode.</p>}

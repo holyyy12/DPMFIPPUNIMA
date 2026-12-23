@@ -11,6 +11,11 @@ async function load(path) {
     "from 'zod'",
     `from '${pathToFileURL(require.resolve('zod')).href}'`,
   );
+  source = source.replace(
+    /from '(\.[^']+)'/g,
+    (_, target) =>
+      `from '${new URL(target, new URL(path, import.meta.url)).href}'`,
+  );
   const code = ts.transpileModule(source, {
     compilerOptions: {
       module: ts.ModuleKind.ESNext,

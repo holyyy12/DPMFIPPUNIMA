@@ -5,28 +5,14 @@ const threadKey = z
   .trim()
   .regex(/^publication:[a-z0-9-]{3,160}$/);
 
-export const commentCreateSchema = z
-  .object({
-    threadKey,
-    parentId: z.string().uuid().nullable().optional(),
-    displayMode: z.enum(['anonymous', 'named']),
-    displayName: z.string().trim().min(2).max(60).optional().or(z.literal('')),
-    body: z.string().trim().min(2).max(4000),
-    website: z.string().max(0).optional(),
-  })
-  .superRefine((value, context) => {
-    if (value.displayMode === 'named' && !value.displayName)
-      context.addIssue({
-        code: 'custom',
-        path: ['displayName'],
-        message: 'Nama tampilan wajib diisi.',
-      });
-  });
-
-export const commentDeleteSchema = z.object({
-  commentId: z.string().uuid(),
-  deletionSecret: z.string().min(32).max(160),
+export const commentCreateSchema = z.object({
+  threadKey,
+  parentId: z.string().uuid().nullable().optional(),
+  anonymous: z.boolean(),
+  body: z.string().trim().min(2).max(4000),
 });
+export const commentDeleteSchema = z.object({ commentId: z.string().uuid() });
+
 export const commentReportSchema = z.object({
   commentId: z.string().uuid(),
   category: z.enum([

@@ -37,6 +37,13 @@ export type PublicPortalSnapshot = {
     followedUp: number;
     completed: number;
   };
+  outcomes?: Array<{
+    id: string;
+    category?: string | null;
+    title: string;
+    summary: string;
+    publishedAt: string;
+  }>;
   surveys: Array<{
     id: string;
     title: string;
@@ -94,16 +101,16 @@ export function publicAssetUrl(item: PublicContent) {
     const attached = image?.url ?? image?.publicUrl;
     return attached && /^https?:\/\//.test(attached)
       ? attached
-      : '/fipp-campus-hero.png';
+      : '/dpm-2026-2027-crop.webp';
   }
   const direct = (item.seo as { program?: { image?: string } } | undefined)
     ?.program?.image;
   if (direct) return direct;
-  if (!item.featured_object_path) return '/fipp-campus-hero.png';
+  if (!item.featured_object_path) return '/dpm-2026-2027-crop.webp';
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '');
   return base
     ? `${base}/storage/v1/object/public/${item.featured_bucket ?? 'public-media'}/${item.featured_object_path}`
-    : '/fipp-campus-hero.png';
+    : '/dpm-2026-2027-crop.webp';
 }
 
 export function formatPublicDate(value?: string) {

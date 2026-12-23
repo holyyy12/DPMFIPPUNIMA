@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { ddasTrackingSchema } from '@/lib/contracts/ddas';
 import { hmac } from '@/lib/security/crypto';
-import { supabaseConfig, supabaseRpc } from '@/lib/supabase/rest';
+import { supabaseConfig, visitorRpc } from '@/lib/supabase/rest';
 export async function POST(request: Request) {
   try {
     const input = ddasTrackingSchema
@@ -13,17 +13,13 @@ export async function POST(request: Request) {
       .parse(await request.json());
     const pepper = process.env.DDAS_SECRET_PEPPER;
     if (!pepper || pepper.includes('SET_IN_')) throw Error('NOT_CONFIGURED');
-    const path = await supabaseRpc<string>(
-      'prepare_ddas_upload',
-      {
-        p_ticket: input.ticket,
-        p_hash: await hmac(input.secret, pepper),
-        p_name: input.name,
-        p_type: input.type,
-        p_size: input.size,
-      },
-      { noStore: true },
-    );
+    const path = await visitorRpc<string>('prepare_ddas_upload', {
+      p_ticket: input.ticket,
+      p_hash: await hmac(input.secret, pepper),
+      p_name: input.name,
+      p_type: input.type,
+      p_size: input.size,
+    });
     const { url, anon } = supabaseConfig();
     return Response.json(
       {

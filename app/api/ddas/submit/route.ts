@@ -1,6 +1,8 @@
 import { ddasSubmissionSchema } from '@/lib/contracts/ddas';
+import { deliverPending } from '@/lib/notifications/deliver';
 import { deriveReceipt, encrypt, hmac } from '@/lib/security/crypto';
-import { supabaseRpc } from '@/lib/supabase/rest';
+import { limitMessage, withinLimit } from '@/lib/security/request-limit';
+import { visitorRpc } from '@/lib/supabase/rest';
 import { z } from 'zod';
 
 const jsonHeaders = {
@@ -27,6 +29,11 @@ export async function POST(request: Request) {
       return Response.json(
         { ok: true, data: null, requestId },
         { status: 202, headers: jsonHeaders },
+      );
+    if (!(await withinLimit(request, 'ddas')))
+      return Response.json(
+        { ok: false, message: limitMessage('ddas'), requestId },
+        { status: 429, headers: jsonHeaders },
       );
     const pepper = process.env.DDAS_SECRET_PEPPER;
     const encryptionKey = process.env.ENCRYPTION_KEY_CURRENT;
@@ -59,7 +66,7 @@ export async function POST(request: Request) {
         : null;
     const contactHash =
       input.email || input.whatsapp ? await hmac(contactValue, pepper) : null;
-    await supabaseRpc<Array<{ ticket: string; created: boolean }>>(
+    await visitorRpc<Array<{ ticket: string; created: boolean }>>(
       'submit_ddas',
       {
         p_ticket: receipt.ticket,
@@ -70,11 +77,12 @@ export async function POST(request: Request) {
         p_contact_ciphertext: contactCiphertext,
         p_contact_hash: contactHash,
         p_consent_at: new Date().toISOString(),
-        p_notification_opt_in: input.notificationOptIn,
+        p_notification_opt_in: input.notificationOptIn && Boolean(input.email),
         p_request_id: requestId,
+        p_category: input.category,
       },
-      { noStore: true },
     );
+    await deliverPending();
     return Response.json(
       { ok: true, data: receipt, requestId },
       { status: 201, headers: jsonHeaders },
@@ -82,6 +90,7 @@ export async function POST(request: Request) {
   } catch (error) {
     if (error instanceof z.ZodError) {
       const labels: Record<string, string> = {
+        category: 'Kategori',
         email: 'Email',
         whatsapp: 'Nomor WhatsApp',
         subject: 'Judul',
@@ -107,8 +116,8 @@ export async function POST(request: Request) {
         ok: false,
         code: unavailable ? 'SERVICE_UNAVAILABLE' : 'INVALID_REQUEST',
         message: unavailable
-          ? 'Layanan aspirasi belum diaktifkan pada backend greenfield baru. Coba kembali setelah konfigurasi selesai.'
-          : 'Periksa kembali isian Anda tanpa memasukkan data rahasia yang tidak diperlukan.',
+          ? 'Layanan aspirasi sedang tidak tersedia. Simpan tulisan Anda dan coba lagi nanti.'
+          : 'Aspirasi belum tersimpan. Isian Anda masih ada, coba kirim lagi beberapa saat lagi.',
         requestId,
       },
       { status: unavailable ? 503 : 400, headers: jsonHeaders },

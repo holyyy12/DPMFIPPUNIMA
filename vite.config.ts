@@ -1,3 +1,5 @@
+import { cpSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { sites } from '@openai/sites-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
 import { nitro } from 'nitro/vite';
@@ -36,7 +38,19 @@ const localBindingConfig = {
     : [],
 };
 
+// Files the PDF reader fetches while it runs: fonts, character maps, and the
+// decoders for scanned pages. Copied so they always match the installed version.
+function copyPdfAssets() {
+  const from = fileURLToPath(
+    new URL('./node_modules/pdfjs-dist/', import.meta.url),
+  );
+  const to = fileURLToPath(new URL('./public/pdfjs/', import.meta.url));
+  for (const folder of ['cmaps', 'standard_fonts', 'wasm', 'iccs'])
+    cpSync(from + folder, to + folder, { recursive: true, dereference: true });
+}
+
 export default defineConfig(async () => {
+  copyPdfAssets();
   process.env.WRANGLER_WRITE_LOGS ??= 'false';
   process.env.WRANGLER_LOG_PATH ??= '.wrangler/logs';
   process.env.MINIFLARE_REGISTRY_PATH ??= '.wrangler/registry';
@@ -49,6 +63,13 @@ export default defineConfig(async () => {
       vinext(),
       nitro({
         preset: 'vercel',
+        vercel: {
+          config: {
+            version: 3,
+            // Just after the database writes its reminder at 08.00 WITA.
+            crons: [{ path: '/api/cron/deliver', schedule: '5 0 * * 1-5' }],
+          },
+        },
       }),
     );
   } else {

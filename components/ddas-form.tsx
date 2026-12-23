@@ -1,7 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Check, Copy, Download, LockKeyhole, Send } from 'lucide-react';
+import { ddasCategories } from '@/lib/domain/rules.mjs';
+import { DevicePush } from './device-push';
+import { launchPlane } from './motion';
+import { useLeaveWarning } from './use-leave-warning';
 
 type Receipt = { ticket: string; secret: string };
 type ApiResult = {
@@ -11,31 +15,53 @@ type ApiResult = {
   requestId: string;
 };
 
-export function DdasForm() {
+export function DdasForm({ emailUpdates }: { emailUpdates: boolean }) {
   const [receipt, setReceipt] = useState<Receipt | null>(null);
   const [copied, setCopied] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
   const [uploadMessage, setUploadMessage] = useState('');
+  const [anonymous, setAnonymous] = useState(false);
+  const [bodyLength, setBodyLength] = useState(0);
+  const [hasEmail, setHasEmail] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  const receiptRef = useRef<HTMLElement>(null);
+  const errorRef = useRef<HTMLDivElement>(null);
+  // One key per aspiration: sending again after a lost connection returns the
+  // same ticket instead of creating a duplicate.
+  const submissionKey = useRef('');
+
+  useLeaveWarning(dirty);
+  useEffect(() => {
+    if (!receipt) return;
+    receiptRef.current?.scrollIntoView({ block: 'start' });
+    const mark = receiptRef.current?.querySelector('.success-icon');
+    // Let the page settle on the receipt first, so the plane leaves from it.
+    const timer = setTimeout(() => mark && launchPlane(mark), 550);
+    return () => clearTimeout(timer);
+  }, [receipt]);
+  useEffect(() => {
+    if (error) errorRef.current?.scrollIntoView({ block: 'center' });
+  }, [error]);
 
   if (receipt) {
     const text = `Nomor tiket: ${receipt.ticket}\nKode pelacakan: ${receipt.secret}`;
     return (
-      <section className="receipt-card" aria-live="polite">
+      <section className="receipt-card" aria-live="polite" ref={receiptRef}>
         <span className="success-icon">
           <Check />
         </span>
-        <p className="form-eyebrow">ASPIRASI TERSIMPAN</p>
+        <p className="form-eyebrow">Aspirasi tersimpan</p>
         {uploadMessage && <p role="status">{uploadMessage}</p>}
-        <h1>Terima kasih sudah bersuara.</h1>
+        <h2>Simpan dua kode ini</h2>
         <p>
-          Aspirasi Anda sudah tersimpan secara durable. Simpan kedua kode di
-          bawah ini—kode pelacakan hanya ditampilkan pada receipt ini.
+          Aspirasi Anda sudah kami terima. Anda memerlukan kedua kode ini untuk
+          melihat perkembangannya, dan kami hanya menampilkannya sekali.
         </p>
         <div className="credential-box">
-          <small>NOMOR TIKET</small>
+          <small>Nomor tiket</small>
           <strong>{receipt.ticket}</strong>
-          <small>KODE PELACAKAN PRIVAT</small>
+          <small>Kode pelacakan</small>
           <strong>{receipt.secret}</strong>
         </div>
         <div className="receipt-actions">
@@ -43,11 +69,17 @@ export function DdasForm() {
             className="native-button"
             type="button"
             onClick={async () => {
-              await navigator.clipboard.writeText(text);
-              setCopied(true);
+              try {
+                await navigator.clipboard.writeText(text);
+                setCopied(true);
+              } catch {
+                setUploadMessage(
+                  'Kode belum tersalin otomatis. Gunakan Unduh bukti atau salin kode secara manual.',
+                );
+              }
             }}
           >
-            <Copy /> {copied ? 'Tersalin' : 'Salin kode'}
+            <Copy /> {copied ? 'Tersalin' : 'Salin kedua kode'}
           </button>
           <button
             className="native-button outline"
@@ -64,12 +96,26 @@ export function DdasForm() {
           >
             <Download /> Unduh bukti
           </button>
+          <button
+            className="native-button outline"
+            type="button"
+            onClick={() => {
+              setReceipt(null);
+              setCopied(false);
+              setUploadMessage('');
+              setAnonymous(false);
+              setBodyLength(0);
+              setHasEmail(false);
+            }}
+          >
+            Kirim aspirasi lain
+          </button>
         </div>
+        <DevicePush receipt={receipt} />
         <div className="privacy-callout">
           <LockKeyhole size={18} />
           <span>
-            Jangan bagikan kode pelacakan. DPM tidak akan meminta kode ini
-            melalui komentar publik.
+            Jangan bagikan kode pelacakan. DPM tidak pernah memintanya.
           </span>
         </div>
       </section>
@@ -79,6 +125,7 @@ export function DdasForm() {
   return (
     <form
       className="ddas-form"
+      onChange={() => setDirty(true)}
       onSubmit={async (event) => {
         event.preventDefault();
         setError('');
@@ -94,7 +141,10 @@ export function DdasForm() {
             selectedFiles.length > 8 ||
             selectedFiles.some((f) => f.size > 25_000_000)
           )
-            throw Error('Maksimal 8 file, 25 MB per file.');
+            throw Error(
+              'Lampiran maksimal 8 file, masing-masing 25 MB. Kurangi atau perkecil file, lalu kirim lagi.',
+            );
+          submissionKey.current ||= crypto.randomUUID();
           const files = selectedFiles.map((file) => ({
             name: file.name,
             type: file.type,
@@ -116,7 +166,7 @@ export function DdasForm() {
               consent: data.get('consent') === 'on',
               notificationOptIn: data.get('notificationOptIn') === 'on',
               website: data.get('website'),
-              idempotencyKey: crypto.randomUUID(),
+              idempotencyKey: submissionKey.current,
             }),
           });
           const result = (await response.json()) as ApiResult;
@@ -162,19 +212,22 @@ export function DdasForm() {
             failed.length
               ? `Aspirasi tersimpan, tetapi ${failed.length} lampiran gagal diunggah: ${failed.join(', ')}. Simpan bukti pengiriman dan hubungi DPM untuk mengirim ulang berkas.`
               : uploaded
-                ? `${uploaded} lampiran berhasil diunggah secara privat.`
+                ? `${uploaded} lampiran terunggah.`
                 : '',
           );
+          submissionKey.current = '';
+          setDirty(false);
           setReceipt(result.data);
           window.dispatchEvent(
             new CustomEvent('ddas:submitted', { detail: result.data }),
           );
-          window.scrollTo({ top: 0, behavior: 'smooth' });
         } catch (reason) {
           setError(
-            reason instanceof Error
-              ? reason.message
-              : 'Aspirasi belum dapat dikirim.',
+            reason instanceof TypeError || reason instanceof SyntaxError
+              ? 'Koneksi ke layanan terputus. Isian Anda masih ada, coba kirim lagi.'
+              : reason instanceof Error
+                ? reason.message
+                : 'Aspirasi belum dapat dikirim.',
           );
         } finally {
           setPending(false);
@@ -182,24 +235,21 @@ export function DdasForm() {
       }}
     >
       {error && (
-        <div className="form-error-summary" role="alert">
+        <div className="form-error-summary" role="alert" ref={errorRef}>
           <b>Aspirasi belum terkirim</b>
           <span>{error}</span>
         </div>
       )}
       <div className="form-section">
-        <p className="form-eyebrow">01 · INFORMASI ASPIRASI</p>
         <h2>Apa yang ingin Anda sampaikan?</h2>
         <label htmlFor="category">Kategori</label>
         <select id="category" name="category" required defaultValue="">
           <option value="" disabled>
             Pilih kategori
           </option>
-          <option>Akademik</option>
-          <option>Fasilitas</option>
-          <option>Kemahasiswaan</option>
-          <option>Keuangan & UKT</option>
-          <option>Lainnya</option>
+          {ddasCategories.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
         </select>
         <label htmlFor="subject">Judul singkat</label>
         <input
@@ -209,7 +259,11 @@ export function DdasForm() {
           minLength={8}
           maxLength={180}
           placeholder="Contoh: Akses ruang belajar pada sore hari"
+          aria-describedby="subject-help"
         />
+        <p className="form-help" id="subject-help">
+          Minimal 8 huruf.
+        </p>
         <label htmlFor="body">Ceritakan aspirasi Anda</label>
         <textarea
           id="body"
@@ -218,38 +272,57 @@ export function DdasForm() {
           minLength={20}
           maxLength={12000}
           rows={7}
-          placeholder="Jelaskan situasi, dampak, dan tindak lanjut yang Anda harapkan…"
+          placeholder="Apa yang terjadi, siapa yang terdampak, dan apa yang Anda harapkan?"
+          aria-describedby="body-help"
+          onChange={(event) => setBodyLength(event.target.value.trim().length)}
         />
+        <p className="form-help" id="body-help">
+          {bodyLength < 20
+            ? `Minimal 20 huruf, kurang ${20 - bodyLength} lagi.`
+            : `${bodyLength.toLocaleString('id-ID')} dari 12.000 huruf.`}
+        </p>
         <fieldset className="v5-anonymity">
-          <legend>Identitas pengirim</legend>
+          <legend>Kirim sebagai</legend>
           <label>
             <input
               type="radio"
               name="submissionMode"
               value="named"
-              defaultChecked
+              checked={!anonymous}
+              onChange={() => setAnonymous(false)}
             />{' '}
-            Dengan identitas terverifikasi
+            Bersedia dihubungi
           </label>
           <label>
-            <input type="radio" name="submissionMode" value="anonymous" />{' '}
-            Ajukan sebagai anonim
+            <input
+              type="radio"
+              name="submissionMode"
+              value="anonymous"
+              checked={anonymous}
+              onChange={() => setAnonymous(true)}
+            />{' '}
+            Anonim
           </label>
           <p>
-            Anonimitas diprioritaskan untuk isu berisiko tinggi, sensitif, atau
-            yang dapat menimbulkan tekanan terhadap pelapor.
+            {anonymous
+              ? 'Kosongkan kontak di bawah. Perkembangan aspirasi tetap bisa dilihat dengan nomor tiket dan kode pelacakan.'
+              : 'Isi email atau WhatsApp di bawah supaya DPM bisa menanyakan detail tambahan.'}
           </p>
         </fieldset>
-        <label htmlFor="anonymityReason">
-          Alasan anonimitas (diisi bila memilih anonim)
-        </label>
-        <textarea
-          id="anonymityReason"
-          name="anonymityReason"
-          rows={3}
-          maxLength={1000}
-          placeholder="Jelaskan tingkat risiko atau sensitivitas isu."
-        />
+        {anonymous && (
+          <>
+            <label htmlFor="anonymityReason">
+              Alasan memilih anonim (opsional)
+            </label>
+            <textarea
+              id="anonymityReason"
+              name="anonymityReason"
+              rows={3}
+              maxLength={1000}
+              placeholder="Contoh: khawatir memengaruhi nilai"
+            />
+          </>
+        )}
         <label htmlFor="attachments">Lampiran pendukung (opsional)</label>
         <input
           id="attachments"
@@ -259,16 +332,15 @@ export function DdasForm() {
           accept="image/*,video/*,audio/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx"
         />
         <p className="form-help">
-          Maksimal 8 file, 25 MB per file. Mendukung foto, dokumen, video, dan
-          audio.
+          Foto, video, audio, atau dokumen. Maksimal 8 file, masing-masing 25
+          MB.
         </p>
       </div>
       <div className="form-section">
-        <p className="form-eyebrow">02 · KONTAK OPSIONAL</p>
         <h2>Perlu kami hubungi?</h2>
         <p className="form-help">
-          Kontak disimpan terenkripsi dan terpisah dari isi aspirasi. Kontak
-          tidak pernah tampil di halaman publik.
+          Boleh dikosongkan. Kontak disimpan terenkripsi dan tidak pernah tampil
+          di halaman publik.
         </p>
         <label htmlFor="email">Email (opsional)</label>
         <input
@@ -277,6 +349,7 @@ export function DdasForm() {
           type="email"
           autoComplete="email"
           maxLength={254}
+          onChange={(event) => setHasEmail(Boolean(event.target.value.trim()))}
           placeholder="nama@student.unima.ac.id"
         />
         <label htmlFor="whatsapp">Nomor WhatsApp (opsional)</label>
@@ -289,10 +362,14 @@ export function DdasForm() {
           maxLength={30}
           placeholder="Contoh: +62 812 3456 7890"
         />
-        <label className="consent-row compact">
-          <input type="checkbox" name="notificationOptIn" />
-          <span>Saya ingin menerima notifikasi penerimaan melalui email.</span>
-        </label>
+        {emailUpdates && hasEmail && (
+          <label className="consent-row compact">
+            <input type="checkbox" name="notificationOptIn" />
+            <span>
+              Kirim email saat aspirasi diterima dan setiap ada kabar baru.
+            </span>
+          </label>
+        )}
       </div>
       <div className="honeypot" aria-hidden="true">
         <label htmlFor="website">Website</label>
@@ -301,8 +378,8 @@ export function DdasForm() {
       <label className="consent-row">
         <input type="checkbox" name="consent" required />
         <span>
-          Saya memahami bahwa D-DAS bukan kanal darurat dan menyetujui
-          pemrosesan data minimum untuk penanganan aspirasi ini.
+          Saya setuju data ini dipakai untuk menangani aspirasi saya, dan paham
+          bahwa layanan ini bukan untuk keadaan darurat.
         </span>
       </label>
       <button
@@ -310,12 +387,11 @@ export function DdasForm() {
         type="submit"
         disabled={pending}
       >
-        <Send />{' '}
-        {pending ? 'Menyimpan secara aman…' : 'Kirim aspirasi dengan aman'}
+        <Send /> {pending ? 'Mengirim…' : 'Kirim aspirasi'}
       </button>
       <p className="submit-note">
-        <LockKeyhole size={14} /> Receipt hanya diterbitkan setelah transaksi
-        backend tersimpan.
+        <LockKeyhole size={14} /> Setelah terkirim, Anda mendapat nomor tiket
+        dan kode untuk melacaknya.
       </p>
     </form>
   );

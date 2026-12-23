@@ -1,113 +1,119 @@
-import { commentCreateSchema } from '@/lib/contracts/comments';
-import { supabaseRequest, supabaseRpc } from '@/lib/supabase/rest';
+import { avatarUrl } from '@/lib/account';
+import {
+  commentCreateSchema,
+  commentDeleteSchema,
+} from '@/lib/contracts/comments';
+import { limitMessage, withinLimit } from '@/lib/security/request-limit';
+import { verifySession } from '@/lib/supabase/auth';
+import { supabaseRpc } from '@/lib/supabase/rest';
 
-const headers = {
-  'Cache-Control': 'no-store',
-  'X-Content-Type-Options': 'nosniff',
+const answer = (body: Record<string, unknown>, status = 200) =>
+  Response.json(body, {
+    status,
+    headers: {
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+    },
+  });
+type Row = {
+  id: string;
+  parent_id: string | null;
+  depth: number;
+  display_name: string | null;
+  avatar: string | null;
+  body: string;
+  published_at: string | null;
+  delete_tombstone: boolean;
+  mine: boolean;
 };
 
 export async function GET(request: Request) {
+  const threadKey = new URL(request.url).searchParams.get('threadKey') ?? '';
+  if (!/^publication:[a-z0-9-]{3,160}$/.test(threadKey))
+    return answer({ ok: false, message: 'Ruang diskusi tidak valid.' }, 400);
   try {
-    const threadKey = new URL(request.url).searchParams.get('threadKey') ?? '';
-    if (!/^publication:[a-z0-9-]{3,160}$/.test(threadKey))
-      return Response.json(
-        { ok: false, message: 'Ruang diskusi tidak valid.' },
-        { status: 400, headers },
-      );
-    const threads = await supabaseRequest<Array<{ id: string }>>(
-      `/rest/v1/comment_threads?select=id&resource_key=eq.${encodeURIComponent(threadKey)}&limit=1`,
-      {},
-      { noStore: true },
+    // Reading needs no account. A signed-in reader also learns which are theirs.
+    const session = await verifySession().catch(() => null);
+    const rows = await supabaseRpc<Row[]>(
+      'list_comments',
+      { p_thread_key: threadKey },
+      { accessToken: session?.token, noStore: true },
     );
-    if (!threads[0]) return Response.json({ ok: true, data: [] }, { headers });
-    const data = await supabaseRequest<
-      Array<{
-        id: string;
-        parent_id: string | null;
-        depth: number;
-        display_mode: string;
-        display_name: string | null;
-        body: string;
-        published_at: string | null;
-        delete_tombstone: boolean;
-      }>
-    >(
-      `/rest/v1/public_comments?select=id,parent_id,depth,display_mode,display_name,body,published_at,delete_tombstone&thread_id=eq.${threads[0].id}&order=published_at.asc`,
-      {},
-      { noStore: true },
-    );
-    return Response.json({ ok: true, data }, { headers });
-  } catch (error) {
-    const unavailable =
-      error instanceof Error &&
-      error.message.includes('BACKEND_NOT_CONFIGURED');
-    return Response.json(
-      {
-        ok: false,
-        message: unavailable
-          ? 'Diskusi belum diaktifkan pada backend greenfield.'
-          : 'Diskusi belum dapat dimuat.',
-      },
-      { status: unavailable ? 503 : 502, headers },
-    );
+    return answer({
+      ok: true,
+      data: rows.map((row) => ({ ...row, avatar: avatarUrl(row.avatar) })),
+    });
+  } catch {
+    return answer({ ok: false, message: 'Diskusi belum dapat dimuat.' }, 503);
   }
 }
+
+const reasons: Record<string, string> = {
+  COMMENT_LIMIT: limitMessage('comment'),
+  LOGIN_REQUIRED: 'Akun Anda sedang tidak aktif. Hubungi DPM.',
+  COMMENT_PARENT_INVALID: 'Komentar ini tidak bisa dibalas lagi.',
+  COMMENT_THREAD_UNAVAILABLE: 'Komentar di tulisan ini sedang ditutup.',
+  COMMENT_INVALID: 'Tulis komentar 2–4000 huruf.',
+};
 
 export async function POST(request: Request) {
-  const requestId = crypto.randomUUID();
+  const input = commentCreateSchema.safeParse(
+    await request.json().catch(() => null),
+  );
+  if (!input.success)
+    return answer({ ok: false, message: reasons.COMMENT_INVALID }, 400);
   try {
-    const input = commentCreateSchema.parse(await request.json());
-    if (input.website)
-      return Response.json(
-        { ok: true, data: null, requestId },
-        { status: 202, headers },
+    const session = await verifySession();
+    if (!session)
+      return answer(
+        { ok: false, message: 'Log in dulu untuk berkomentar.' },
+        401,
       );
-    const commentId = await supabaseRpc<string>(
-      'create_public_comment',
+    if (!(await withinLimit(request, 'comment', session.user.id)))
+      return answer({ ok: false, message: limitMessage('comment') }, 429);
+    const { threadKey, parentId, anonymous, body } = input.data;
+    await supabaseRpc<string>(
+      'create_comment',
       {
-        p_thread_key: input.threadKey,
-        p_parent_id: input.parentId ?? null,
-        p_display_mode: input.displayMode,
-        p_display_name: input.displayName || null,
-        p_body: input.body,
-        p_credential_hash: null,
-        p_request_id: requestId,
+        p_thread_key: threadKey,
+        p_body: body,
+        p_anonymous: anonymous,
+        p_parent_id: parentId ?? null,
       },
-      { noStore: true },
+      { accessToken: session.token, noStore: true },
     );
-    return Response.json(
-      {
-        ok: true,
-        data: { commentId },
-        message: 'Komentar berhasil dipublikasikan.',
-        requestId,
-      },
-      { status: 201, headers },
-    );
+    return answer({ ok: true, message: 'Komentar Anda sudah tampil.' }, 201);
   } catch (error) {
-    const unavailable =
-      error instanceof Error &&
-      error.message.includes('BACKEND_NOT_CONFIGURED');
-    return Response.json(
-      {
-        ok: false,
-        message: unavailable
-          ? 'Diskusi belum diaktifkan pada backend greenfield.'
-          : 'Komentar tidak dapat dikirim. Periksa isian Anda.',
-        requestId,
-      },
-      { status: unavailable ? 503 : 400, headers },
+    const reason = error instanceof Error ? reasons[error.message] : undefined;
+    return answer(
+      { ok: false, message: reason ?? 'Komentar belum terkirim. Coba lagi.' },
+      reason ? 400 : 503,
     );
   }
 }
 
-export async function DELETE() {
-  return Response.json(
-    {
-      ok: false,
-      message:
-        'Hanya admin yang dapat menghapus komentar melalui Portal Admin.',
-    },
-    { status: 403, headers },
+/** Members remove their own comments. The database checks whose it is. */
+export async function DELETE(request: Request) {
+  const input = commentDeleteSchema.safeParse(
+    await request.json().catch(() => null),
   );
+  if (!input.success)
+    return answer({ ok: false, message: 'Komentar tidak ditemukan.' }, 400);
+  try {
+    const session = await verifySession();
+    if (!session) return answer({ ok: false, message: 'Log in dulu.' }, 401);
+    const deleted = await supabaseRpc<boolean>(
+      'delete_own_comment',
+      { p_comment_id: input.data.commentId },
+      { accessToken: session.token, noStore: true },
+    );
+    return deleted
+      ? answer({ ok: true, message: 'Komentar dihapus.' })
+      : answer({ ok: false, message: 'Komentar ini bukan milik Anda.' }, 404);
+  } catch {
+    return answer(
+      { ok: false, message: 'Komentar belum terhapus. Coba lagi.' },
+      503,
+    );
+  }
 }

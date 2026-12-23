@@ -1,7 +1,8 @@
 import { z } from 'zod';
+import { ddasCategories } from '../domain/rules.mjs';
 
 export const ddasSubmissionSchema = z.object({
-  category: z.string().trim().min(2).max(80),
+  category: z.enum(ddasCategories),
   subject: z.string().trim().min(8).max(180),
   body: z.string().trim().min(20).max(12000),
   email: z.string().trim().email().max(254).optional().or(z.literal('')),
@@ -38,3 +39,11 @@ export const ddasTrackingSchema = z.object({
     .regex(/^D-DAS-\d{4}-[A-Z0-9]{20,}$/),
   secret: z.string().trim().min(32).max(128),
 });
+
+/** What a reporter sends back with both codes: a reply or a rating. */
+export const ddasResponseSchema = z.union([
+  ddasTrackingSchema.extend({ message: z.string().trim().min(5).max(4000) }),
+  ddasTrackingSchema.extend({
+    rating: z.enum(['helped', 'partly', 'not_yet']),
+  }),
+]);

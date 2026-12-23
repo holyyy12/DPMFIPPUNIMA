@@ -32,7 +32,7 @@ insert into public.roles(key,name,description,system_role) values
 on conflict(key) do nothing;
 
 insert into public.role_permissions(role_id,permission_id,effect)
-select r.id,p.id,'allow'::public.permission_effect from public.roles r join public.permissions p on p.key in ('ormawa.update.own','ormawa.publish.own','content.read.all','media.create.all') where r.key='ormawa'
+select r.id,p.id,'allow'::public.permission_effect from public.roles r join public.permissions p on p.key in ('ormawa.update.own','ormawa.publish.own','media.create.all','ddas.read.assigned','ddas.update.assigned') where r.key='ormawa'
 on conflict(role_id,permission_id) do update set effect=excluded.effect;
 
 insert into public.role_permissions(role_id,permission_id,effect)
@@ -48,7 +48,7 @@ on conflict(role_id,permission_id) do update set effect=excluded.effect;
 
 insert into public.role_permissions(role_id,permission_id,effect)
 select r.id,p.id,'allow'::public.permission_effect
-from public.roles r join public.permissions p on p.key in ('content.read.unit','content.update.unit','media.create.all','approval.submit.unit','approval.read.unit')
+from public.roles r join public.permissions p on p.key in ('content.read.unit','content.update.unit','media.create.all','approval.submit.unit','approval.read.unit','ddas.read.assigned','ddas.update.assigned')
 where r.key='organization_unit'
 on conflict(role_id,permission_id) do update set effect=excluded.effect;
 
@@ -73,22 +73,8 @@ insert into public.content_types(key,name,route_pattern,field_schema) values
 ('page','Halaman Statis','/[slug]','{"required":["title","blocks"]}')
 on conflict(key) do nothing;
 
-insert into public.taxonomies(key,name,applies_to) values
-('category','Kategori','["berita","d-sight","d-trace","d-dar","program"]'),
-('tag','Tag','["berita","d-sight","d-trace","d-dar","program"]'),
-('ddas_category','Kategori D-DAS','["ddas"]')
-on conflict(key) do nothing;
-
 insert into public.comment_threads(resource_type,resource_key,mode,status,max_depth)
 values('page','home','post','active',3) on conflict(resource_key) do nothing;
-
-insert into public.feature_flags(key,description,enabled,kill_switch) values
-('cms_new_renderer','Versioned CMS block renderer',false,true),
-('ddas_secure_tracking','Independent-secret D-DAS tracking',false,true),
-('comments_rollout','Public comments and moderation',false,true),
-('search_index','Public full-text search',false,true),
-('notifications','In-app and opt-in delivery',false,true)
-on conflict(key) do nothing;
 
 insert into public.settings(namespace,key,value,schema_version,is_public) values
 ('site','timezone','"Asia/Makassar"',1,true),

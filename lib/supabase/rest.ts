@@ -1,3 +1,5 @@
+import { serviceKey } from '@/lib/notifications/channels';
+
 type RequestOptions = { noStore?: boolean; accessToken?: string };
 
 export function supabaseConfig() {
@@ -16,6 +18,14 @@ export function supabaseConfig() {
   return { url, anon };
 }
 
+/** The gateway only accepts the server key when both headers carry it. */
+function keys(anon: string, token = anon) {
+  return {
+    apikey: token === serviceKey() ? token : anon,
+    Authorization: `Bearer ${token}`,
+  };
+}
+
 export async function supabaseRequest<T>(
   path: string,
   init: RequestInit = {},
@@ -23,8 +33,8 @@ export async function supabaseRequest<T>(
 ) {
   const { url, anon } = supabaseConfig();
   const requestHeaders = new Headers(init.headers);
-  requestHeaders.set('apikey', anon);
-  requestHeaders.set('Authorization', `Bearer ${options.accessToken ?? anon}`);
+  for (const [name, value] of Object.entries(keys(anon, options.accessToken)))
+    requestHeaders.set(name, value);
   requestHeaders.set('Accept', 'application/json');
   const response = await fetch(`${url}${path}`, {
     ...init,
@@ -45,14 +55,31 @@ export async function supabaseRpc<T>(
   const response = await fetch(`${url}/rest/v1/rpc/${name}`, {
     method: 'POST',
     headers: {
-      apikey: anon,
-      Authorization: `Bearer ${options.accessToken ?? anon}`,
+      ...keys(anon, options.accessToken),
       'Content-Type': 'application/json',
       Accept: 'application/json',
     },
     body: JSON.stringify(payload),
     cache: options.noStore ? 'no-store' : 'default',
   });
-  if (!response.ok) throw new Error(`SUPABASE_RPC_${response.status}`);
+  if (!response.ok) {
+    // Database rules answer with a short code such as INVALID_TRANSITION.
+    const body = (await response.json().catch(() => null)) as {
+      message?: string;
+    } | null;
+    const code = /^[A-Z][A-Z_]{2,60}$/.exec(body?.message ?? '')?.[0];
+    throw new Error(code ?? `SUPABASE_RPC_${response.status}`);
+  }
+  if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
 }
+
+/**
+ * What visitors send. It goes out with the server key, so the database can
+ * refuse the same call from anyone who skips the site and its limits.
+ */
+export const visitorRpc = <T>(name: string, payload: Record<string, unknown>) =>
+  supabaseRpc<T>(name, payload, {
+    accessToken: serviceKey() || undefined,
+    noStore: true,
+  });

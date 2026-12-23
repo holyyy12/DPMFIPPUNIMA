@@ -30,7 +30,10 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
-      { source: '/ddas/tracking', headers: privateHeaders },
+      {
+        source: '/ddas',
+        headers: [{ key: 'Referrer-Policy', value: 'no-referrer' }],
+      },
       { source: '/admin/:path*', headers: privateHeaders },
       { source: '/api/ddas/:path*', headers: privateHeaders },
     ];

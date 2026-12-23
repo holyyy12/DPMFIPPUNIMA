@@ -1,4 +1,9 @@
 import { z } from 'zod';
+import { deliverPending } from '@/lib/notifications/deliver';
+import { emailSender } from '@/lib/notifications/channels';
+import { sendMail } from '@/lib/notifications/mail';
+import { siteOrigin } from '@/lib/site';
+import { encrypt } from '@/lib/security/crypto';
 import { verifyAdminSession } from '@/lib/supabase/auth';
 import { supabaseConfig, supabaseRpc } from '@/lib/supabase/rest';
 
@@ -17,11 +22,14 @@ const actionSchema = z.object({
     'ddar.archive',
     'ddar.restore',
     'ddar.delete',
+    'approval.submit',
+    'approval.decide',
     'survey.save',
+    'survey.close',
+    'survey.reopen',
     'unit.save',
-    'permission.create',
-    'user.invite_request',
-    'user.create',
+    'account.confirm',
+    'account.reject',
     'period.activate',
     'period.create',
     'organization.save',
@@ -29,19 +37,119 @@ const actionSchema = z.object({
     'ormawa.unit.assign',
     'ddas.assign',
     'ddas.attach',
+    'ddas.priority',
+    'ddas.outcome_save',
+    'ddas.outcome_remove',
   ]),
   payload: z.record(z.string(), z.unknown()).default({}),
 });
 
-async function adminSession() {
-  const session = await verifyAdminSession();
-  if (!session) return null;
-  return session;
+/** Plain sentences for the rules the database enforces. */
+const reasons: Record<string, string> = {
+  FORBIDDEN: 'Akun Anda tidak punya izin untuk tindakan ini.',
+  NOT_FOUND: 'Data ini sudah tidak ada. Muat ulang halaman.',
+  INVALID_TRANSITION:
+    'Status tidak bisa langsung ke langkah itu. Muat ulang halaman, lalu pilih langkah berikutnya.',
+  DPM_ONLY: 'Tindakan ini hanya bisa dilakukan DPM.',
+  CASE_CLOSED:
+    'Aspirasi ini sudah selesai. Buka kembali dulu sebelum meneruskannya.',
+  HANDLER_REQUIRED: 'Pilih unit DPM atau ORMAWA yang menangani.',
+  INVALID_HANDLER: 'Unit yang dipilih sudah tidak aktif.',
+  NOTHING_CHANGED: 'Aspirasi ini sudah ditangani pilihan tersebut.',
+  MESSAGE_REQUIRED: 'Tulis pesannya dulu.',
+  MESSAGE_TOO_LONG: 'Pesan terlalu panjang. Persingkat dulu.',
+  APPROVAL_REQUIRED:
+    'Tulisan unit perlu disetujui sebelum terbit. Simpan sebagai draf, lalu ajukan.',
+  IN_REVIEW: 'Tulisan ini sedang ditinjau, jadi belum bisa diubah.',
+  APPROVAL_NOT_PENDING: 'Tulisan ini sudah diputuskan. Muat ulang halaman.',
+  SELF_APPROVAL_FORBIDDEN: 'Tulisan sendiri harus disetujui orang lain.',
+  SURVEY_LIMIT:
+    'Sudah ada 10 survei yang dibuka. Tutup salah satunya terlebih dahulu.',
+  INVALID_CLOSE_DATE: 'Tanggal tutup harus setelah hari ini.',
+  INVALID_ORGANIZATION:
+    'Isi nama 3–180 huruf dan alamat halaman dengan huruf kecil, angka, atau tanda hubung.',
+  NOT_FINISHED: 'Hasil bisa ditampilkan setelah aspirasi selesai.',
+  INVALID_OUTCOME: 'Isi judul 8–140 huruf dan ringkasan 20–1000 huruf.',
+  OUTCOME_IDENTITY:
+    'Hapus nomor tiket, email, atau deretan nomor dari judul dan ringkasan.',
+  INVALID_LINK: 'Gunakan tautan yang diawali https://.',
+  SUPER_ADMIN_REQUIRED: 'Tindakan ini hanya untuk Super Admin.',
+};
+
+const registrationSchema = z.object({
+  id: z.string().uuid(),
+  roleKey: z.string().max(60).default(''),
+  unitId: z.union([z.string().uuid(), z.literal('')]).default(''),
+  ormawaUnitId: z.union([z.string().uuid(), z.literal('')]).default(''),
+});
+
+/** Confirms or rejects a registration, then tells its owner by email. */
+async function decideRegistration(
+  confirm: boolean,
+  payload: unknown,
+  token: string,
+) {
+  const input = registrationSchema.parse(payload);
+  let email: string | undefined;
+  if (confirm) {
+    const { url, anon } = supabaseConfig();
+    const response = await fetch(`${url}/functions/v1/confirm-admin`, {
+      method: 'POST',
+      headers: {
+        apikey: anon,
+        Authorization: `Bearer ${token}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(input),
+      cache: 'no-store',
+    });
+    const result = (await response.json().catch(() => ({}))) as {
+      ok?: boolean;
+      message?: string;
+      email?: string;
+    };
+    if (!response.ok || !result.ok)
+      return Response.json(
+        {
+          ok: false,
+          message: result.message ?? 'Layanan akun belum tersedia.',
+        },
+        { status: 400, headers: { 'Cache-Control': 'no-store' } },
+      );
+    email = result.email;
+  } else
+    ({ email } = await supabaseRpc<{ email: string }>(
+      'reject_admin_registration',
+      { p_id: input.id },
+      { accessToken: token, noStore: true },
+    ));
+  const told =
+    !!email &&
+    !!emailSender() &&
+    (await sendMail({
+      to: email,
+      subject: confirm
+        ? 'Akun portal admin DPM sudah aktif'
+        : 'Pendaftaran akun portal admin DPM ditolak',
+      text: confirm
+        ? `Super Admin sudah mengonfirmasi akun Anda. Masuk di sini: ${siteOrigin()}/admin/login`
+        : 'Super Admin belum bisa menerima pendaftaran akun Anda di portal admin DPM FIPP UNIMA. Hubungi pengurus DPM bila menurut Anda ini keliru.',
+    }).then(
+      () => true,
+      () => false,
+    ));
+  return Response.json(
+    {
+      ok: true,
+      message: `${confirm ? 'Akun sudah aktif.' : 'Pendaftaran ditolak.'} ${told ? 'Pemiliknya dikabari lewat email.' : 'Kabari pemiliknya langsung.'}`,
+    },
+    { headers: { 'Cache-Control': 'no-store' } },
+  );
 }
 
 export async function GET() {
   try {
-    const session = await adminSession();
+    const session = await verifyAdminSession();
     if (!session)
       return Response.json(
         { ok: false, message: 'Sesi admin diperlukan.' },
@@ -52,6 +160,13 @@ export async function GET() {
       {},
       { accessToken: session.token, noStore: true },
     );
+    const me = data.me as { roles?: string[] } | undefined;
+    if (me?.roles?.includes('super_admin'))
+      data.registrations = await supabaseRpc(
+        'list_admin_registrations',
+        {},
+        { accessToken: session.token, noStore: true },
+      ).catch(() => null);
     return Response.json(
       { ok: true, data },
       { headers: { 'Cache-Control': 'private, no-store' } },
@@ -61,7 +176,7 @@ export async function GET() {
     return Response.json(
       {
         ok: false,
-        message: 'Data Portal Admin tidak dapat dimuat dari Supabase.',
+        message: 'Data belum bisa dimuat. Coba lagi beberapa saat lagi.',
       },
       { status: 503 },
     );
@@ -70,7 +185,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const session = await adminSession();
+    const session = await verifyAdminSession();
     if (!session)
       return Response.json(
         { ok: false, message: 'Sesi admin diperlukan.' },
@@ -88,63 +203,12 @@ export async function POST(request: Request) {
         { headers: { 'Cache-Control': 'no-store' } },
       );
     }
-    if (
-      input.action === 'user.create' ||
-      input.action === 'user.invite_request'
-    ) {
-      if (input.action === 'user.invite_request')
-        return Response.json(
-          {
-            ok: false,
-            message:
-              'Gunakan Buat Akun dengan password acak. Undangan email tidak lagi digunakan.',
-          },
-          { status: 400 },
-        );
-      const parsed = z
-        .object({
-          displayName: z.string().trim().min(1).max(120),
-          password: z.string().min(16).max(128),
-          email: z.string().trim().email().max(254),
-          roleKey: z.string().min(1),
-          unitId: z.union([z.string().uuid(), z.literal('')]).default(''),
-          ormawaUnitId: z.union([z.string().uuid(), z.literal('')]).default(''),
-        })
-        .safeParse(input.payload);
-      if (!parsed.success)
-        return Response.json(
-          {
-            ok: false,
-            message: 'Nama, email, role, dan unit harus diisi dengan benar.',
-          },
-          { status: 400 },
-        );
-      const { url, anon } = supabaseConfig();
-      const response = await fetch(`${url}/functions/v1/create-admin`, {
-        method: 'POST',
-        headers: {
-          apikey: anon,
-          Authorization: `Bearer ${session.token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(parsed.data),
-        cache: 'no-store',
-      });
-      const result = (await response.json()) as {
-        ok?: boolean;
-        message?: string;
-      };
-      return Response.json(
-        {
-          ok: response.ok && result.ok === true,
-          message: result.message ?? 'Layanan pembuatan akun belum tersedia.',
-        },
-        {
-          status: response.ok ? 200 : response.status,
-          headers: { 'Cache-Control': 'no-store' },
-        },
+    if (input.action.startsWith('account.'))
+      return await decideRegistration(
+        input.action === 'account.confirm',
+        input.payload,
+        session.token,
       );
-    }
     if (
       input.action === 'ormawa.unit.save' ||
       input.action === 'ormawa.unit.assign'
@@ -232,26 +296,35 @@ export async function POST(request: Request) {
       }
       return Response.json({ ok: true, data });
     }
-    const extended = [
-      'survey.save',
-      'permission.create',
-      'user.invite_request',
-      'ddas.assign',
-      'ddas.attach',
-    ].includes(input.action);
+    const payload = { ...input.payload };
+    if (
+      input.action === 'ddas.internal_note' &&
+      typeof payload.message === 'string' &&
+      payload.message.trim()
+    )
+      payload.message = await encrypt(
+        payload.message.trim().slice(0, 5000),
+        process.env.ENCRYPTION_KEY_CURRENT ?? '',
+      );
     const data = await supabaseRpc<{ ok: boolean; id?: string }>(
-      extended ? 'admin_portal_extended_action' : 'admin_portal_action',
-      {
-        p_action: input.action,
-        p_payload: input.payload,
-      },
+      ['ddas.priority', 'ddas.outcome_save', 'ddas.outcome_remove'].includes(
+        input.action,
+      )
+        ? 'manage_ddas_case'
+        : 'admin_portal_action',
+      { p_action: input.action, p_payload: payload },
       { accessToken: session.token, noStore: true },
     );
+    if (!input.action.startsWith('notification.')) await deliverPending();
     return Response.json({ ok: true, data });
   } catch (error) {
-    console.error('admin portal action', error);
+    const reason = error instanceof Error ? reasons[error.message] : undefined;
+    if (!reason) console.error('admin portal action', error);
     return Response.json(
-      { ok: false, message: 'Aksi gagal. Periksa izin dan data yang diisi.' },
+      {
+        ok: false,
+        message: reason ?? 'Belum tersimpan. Periksa isian, lalu coba lagi.',
+      },
       { status: 400 },
     );
   }

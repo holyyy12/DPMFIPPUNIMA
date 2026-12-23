@@ -1,6 +1,6 @@
 import { InvitationActivation } from '@/components/invitation-activation';
 export const metadata = {
-  title: 'Aktivasi akun — DPM FIPP UNIMA',
+  title: 'Kata sandi akun | DPM FIPP UNIMA',
   robots: { index: false, follow: false },
   referrer: 'no-referrer' as const,
 };

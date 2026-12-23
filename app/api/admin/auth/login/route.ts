@@ -6,6 +6,7 @@ import {
   refreshCookieOptions,
   isActiveAdminSession,
 } from '@/lib/supabase/auth';
+import { limitMessage, withinLimit } from '@/lib/security/request-limit';
 import { supabaseConfig } from '@/lib/supabase/rest';
 import { z } from 'zod';
 
@@ -16,6 +17,15 @@ const schema = z.object({
 export async function POST(request: Request) {
   try {
     const input = schema.parse(await request.json());
+    const [network, account] = await Promise.all([
+      withinLimit(request, 'login_net'),
+      withinLimit(request, 'login', input.email.toLowerCase()),
+    ]);
+    if (!network || !account)
+      return Response.json(
+        { ok: false, message: limitMessage('login') },
+        { status: 429 },
+      );
     const { url, anon } = supabaseConfig();
     const response = await fetch(`${url}/auth/v1/token?grant_type=password`, {
       method: 'POST',
@@ -25,7 +35,11 @@ export async function POST(request: Request) {
     });
     if (!response.ok)
       return Response.json(
-        { ok: false, message: 'Email atau kata sandi tidak valid.' },
+        {
+          ok: false,
+          message:
+            'Email atau kata sandi salah. Bila pernah masuk dengan Google, pakai Google lagi atau buat kata sandi baru.',
+        },
         { status: 401 },
       );
     const result = (await response.json()) as {
@@ -47,7 +61,8 @@ export async function POST(request: Request) {
       return Response.json(
         {
           ok: false,
-          message: 'Akun tidak aktif atau belum memiliki akses admin.',
+          message:
+            'Akun ini belum punya akses admin. Mahasiswa log in dengan Google lewat tombol Log In di halaman depan.',
         },
         { status: 403 },
       );
@@ -66,7 +81,7 @@ export async function POST(request: Request) {
       {
         ok: false,
         message: unavailable
-          ? 'Login admin belum diaktifkan pada backend baru.'
+          ? 'Layanan masuk sedang tidak tersedia. Coba lagi nanti.'
           : 'Permintaan login tidak valid.',
       },
       { status: unavailable ? 503 : 400 },

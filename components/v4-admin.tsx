@@ -6,29 +6,24 @@ import type { ContentMedia } from '@/lib/content-media';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  Activity,
-  Bell,
-  CalendarDays,
-  Check,
   ChevronRight,
-  CircleGauge,
-  Clock,
-  FilePenLine,
-  Image,
-  Inbox,
-  LockKeyhole,
   MessageSquare,
-  Plus,
   Save,
   Search,
-  Send,
-  ShieldCheck,
   Trash2,
-  Upload,
-  UserPlus,
-  Users,
 } from 'lucide-react';
+import { can, needsAnswer } from '@/lib/admin-portal';
+import {
+  caseHandler,
+  contentStatus,
+  contentType,
+  priorityLabel,
+} from '@/lib/labels';
+import { AdminNotice, Missing } from './admin-notice';
 import { useAdminPortal } from './use-admin-portal';
+import { useLeaveWarning } from './use-leave-warning';
+import { ScaleFigure } from './aspiration-scale';
+import { CountUp } from './motion';
 
 function PageTitle({
   title,
@@ -54,12 +49,12 @@ function Badge({ children }: { children: React.ReactNode }) {
 }
 
 export function AdminDashboardV4() {
-  const { data, loading, error } = useAdminPortal();
+  const { data, loading, error, failed, reload } = useAdminPortal();
   const [dashboardUnit, setDashboardUnit] = useState('Semua');
   const [dashboardPeriod, setDashboardPeriod] = useState('Semua');
   const currentPeriod = data.periods.find((item) => item.is_current);
   const statusLabel: Record<string, string> = {
-    received: 'Masuk',
+    received: 'Diterima',
     triaged: 'Ditinjau',
     assigned: 'Diteruskan',
     in_progress: 'Ditindaklanjuti',
@@ -67,48 +62,57 @@ export function AdminDashboardV4() {
     resolved: 'Selesai',
     closed: 'Selesai',
     rejected_out_of_scope: 'Selesai',
-    reopened: 'Masuk',
+    reopened: 'Diterima',
   };
+  const waiting = data.ddasCases.filter(needsAnswer).length;
   const liveCases = data.ddasCases.map((item) => [
     item.ticket_public_id,
     item.subject,
-    item.priority,
+    priorityLabel(item.priority),
     statusLabel[item.status] ?? item.status,
-    item.assigned_unit ?? 'Belum ditugaskan',
+    caseHandler(item),
     new Intl.DateTimeFormat('id-ID', {
       dateStyle: 'medium',
       timeStyle: 'short',
     }).format(new Date(item.submitted_at)),
   ]);
-  const liveStats = [
-    ['Periode Aktif', currentPeriod?.name ?? 'Belum diatur', 'Tahun Akademik'],
+  const liveStats = (
     [
-      'Organisasi Aktif',
-      String(data.organizations.filter((x) => x.status === 'active').length),
-      'Organisasi terdaftar',
-    ],
-    ['Total Aspirasi', String(data.ddasCases.length), 'Data Supabase'],
-    [
-      'Publikasi Aktif',
-      String(data.contents.filter((x) => x.status === 'published').length),
-      'Berita & informasi',
-    ],
-    [
-      'Pengguna',
-      String(data.users.filter((x) => x.status === 'active').length),
-      'Pengguna aktif',
-    ],
-    [
-      'Komentar Hari Ini',
-      String(
+      [
+        'ddas',
+        'Total aspirasi',
+        data.ddasCases.length,
+        `${data.ddasCases.filter((x) => statusLabel[x.status] !== 'Selesai').length} belum selesai`,
+      ],
+      [
+        'content',
+        'Publikasi aktif',
+        data.contents.filter((x) => x.status === 'published').length,
+        'Sudah diterbitkan',
+      ],
+      [
+        'comments',
+        'Komentar hari ini',
         data.comments.filter(
           (x) =>
             new Date(x.created_at).toDateString() === new Date().toDateString(),
         ).length,
-      ),
-      'Komentar baru',
-    ],
-  ];
+        `${data.comments.length} komentar seluruhnya`,
+      ],
+      [
+        'settings',
+        'Organisasi aktif',
+        data.organizations.filter((x) => x.status === 'active').length,
+        `${data.organizations.length} terdaftar`,
+      ],
+      [
+        'iam',
+        'Pengguna aktif',
+        data.users.filter((x) => x.status === 'active').length,
+        `${data.users.length} akun`,
+      ],
+    ] as const
+  ).filter(([ability]) => can(data, ability));
   const dashboardCases = useMemo(
     () =>
       liveCases.filter(
@@ -118,8 +122,11 @@ export function AdminDashboardV4() {
       ),
     [dashboardUnit, dashboardPeriod, liveCases],
   );
+  const finished = dashboardCases.filter(
+    (item) => item[3] === 'Selesai',
+  ).length;
   const workflowStatuses = [
-    'Masuk',
+    'Diterima',
     'Ditinjau',
     'Diteruskan',
     'Ditindaklanjuti',
@@ -131,129 +138,184 @@ export function AdminDashboardV4() {
   return (
     <div className="v4-admin-content">
       <PageTitle
-        title="Dashboard"
-        copy="Kelola dan pantau aktivitas DPM FIPP UNIMA secara menyeluruh."
+        title="Dasbor"
+        copy={
+          currentPeriod
+            ? `Periode ${currentPeriod.name}`
+            : 'Periode aktif belum diatur'
+        }
       />
-      {(loading || error) && (
-        <p className="v5-admin-message">
-          {loading ? 'Memuat data Supabase…' : error}
-        </p>
-      )}
-      <div className="v4-admin-stats">
-        {liveStats.map(([a, b, c], i) => (
-          <article key={a}>
-            <span>
-              {i === 0 ? (
-                <CalendarDays />
-              ) : i === 1 ? (
-                <Users />
-              ) : i === 2 ? (
-                <MessageSquare />
-              ) : i === 3 ? (
-                <FilePenLine />
-              ) : i === 4 ? (
-                <Users />
-              ) : (
-                <Bell />
-              )}
-            </span>
-            <p>{a}</p>
-            <strong>{b}</strong>
-            <small>{c}</small>
+      <AdminNotice
+        loading={loading}
+        error={error}
+        failed={failed}
+
+        onRetry={() => void reload()}
+      />
+      <div className="v4-admin-stats r-stats">
+        {liveStats.map(([, label, value, note]) => (
+          <article key={label}>
+            <p>{label}</p>
+            <strong>
+              <CountUp value={value} />
+            </strong>
+            <small>{note}</small>
           </article>
         ))}
       </div>
-      <section className="v4-panel v4-monitor">
-        <header>
-          <div>
-            <h2>Monitoring D-DAS</h2>
-            <p>Ringkasan status aspirasi dalam sistem D-DAS.</p>
-          </div>
-          <select
-            value={dashboardUnit}
-            onChange={(event) => setDashboardUnit(event.target.value)}
-            aria-label="Saring unit penanggung jawab"
-          >
-            <option value="Semua">Semua Unit</option>
-            {[...new Set(liveCases.map((item) => item[4]))].map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-          <select
-            value={dashboardPeriod}
-            onChange={(event) => setDashboardPeriod(event.target.value)}
-            aria-label="Saring tanggal aspirasi"
-          >
-            <option value="Semua">Semua Tanggal</option>
-            {dashboardDates.map((date) => (
-              <option value={date} key={date}>
-                {date}
-              </option>
-            ))}
-          </select>
-        </header>
-        <div>
-          {workflowStatuses.map((status) => {
-            const count = dashboardCases.filter(
-              (item) => item[3] === status,
-            ).length;
-            const percentage = dashboardCases.length
-              ? Math.round((count / dashboardCases.length) * 100)
-              : 0;
-            return (
-              <article key={status}>
-                <Badge>{status}</Badge>
-                <strong>{count}</strong>
-                <small>{percentage}% dari hasil filter</small>
-                <i />
-              </article>
-            );
-          })}
-        </div>
-      </section>
-      <div className="v4-dashboard-grid v9-dashboard-single">
-        <section className="v4-panel">
-          <header>
-            <div>
-              <h2>Aspirasi Terbaru & Perlu Perhatian</h2>
-              <p>Daftar aspirasi terbaru dan yang membutuhkan perhatian.</p>
+      {can(data, 'ddas') && waiting > 0 && (
+        <Link className="r-ask" href="/admin/ddas?saring=waiting">
+          {waiting} aspirasi perlu ditanggapi <ChevronRight />
+        </Link>
+      )}
+      <div className="r-dash">
+        {can(data, 'ddas') && (
+          <section className="v4-panel v4-monitor">
+            <header>
+              <div>
+                <h2>Status aspirasi</h2>
+                <p>{dashboardCases.length} aspirasi</p>
+              </div>
+              <select
+                value={dashboardUnit}
+                onChange={(event) => setDashboardUnit(event.target.value)}
+                aria-label="Saring unit penanggung jawab"
+              >
+                <option value="Semua">Semua Unit</option>
+                {[...new Set(liveCases.map((item) => item[4]))].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+              <select
+                value={dashboardPeriod}
+                onChange={(event) => setDashboardPeriod(event.target.value)}
+                aria-label="Saring tanggal aspirasi"
+              >
+                <option value="Semua">Semua Tanggal</option>
+                {dashboardDates.map((date) => (
+                  <option value={date} key={date}>
+                    {date}
+                  </option>
+                ))}
+              </select>
+            </header>
+            <div className="m-dash-flow">
+              <figure>
+                <ScaleFigure
+                  left={dashboardCases.length - finished}
+                  right={finished}
+                />
+                <figcaption>
+                  <span>Belum selesai</span>
+                  <span>Selesai</span>
+                </figcaption>
+              </figure>
+              <ul className="r-flow">
+                {workflowStatuses.map((status) => {
+                  const count = dashboardCases.filter(
+                    (item) => item[3] === status,
+                  ).length;
+                  const percentage = dashboardCases.length
+                    ? Math.round((count / dashboardCases.length) * 100)
+                    : 0;
+                  return (
+                    <li key={status} data-status={status}>
+                      <span>{status}</span>
+                      <i
+                        style={
+                          { '--share': percentage / 100 } as React.CSSProperties
+                        }
+                      />
+                      <strong>
+                        <CountUp value={count} />
+                      </strong>
+                      <small>{percentage}%</small>
+                    </li>
+                  );
+                })}
+              </ul>
             </div>
-            <Link href="/admin/ddas">
-              Lihat Semua <ChevronRight />
+          </section>
+        )}
+        <section className="v4-panel r-inbox">
+          <header>
+            <h2>Notifikasi terbaru</h2>
+            <Link href="/admin/notifications">
+              Lihat semua <ChevronRight />
             </Link>
           </header>
-          <div className="v4-table">
-            <div>
-              <b>No. Tiket</b>
-              <b>Kategori</b>
-              <b>Prioritas</b>
-              <b>Status</b>
-              <b>Unit Penanggung Jawab</b>
-              <b>Dibuat Pada</b>
-            </div>
-            {dashboardCases.map((r) => (
-              <Link href="/admin/ddas" key={r[0]}>
-                {r.map((x, i) => (
-                  <span key={x}>
-                    {i === 1 || i === 2 || i === 3 ? <Badge>{x}</Badge> : x}
-                  </span>
-                ))}
-              </Link>
+          <ul>
+            {data.notifications.slice(0, 5).map((item) => (
+              <li key={item.id} className={item.read_at ? '' : 'unread'}>
+                <b>{item.title}</b>
+                <small>
+                  {new Intl.DateTimeFormat('id-ID', {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                  }).format(new Date(item.created_at))}
+                </small>
+              </li>
             ))}
-            {!dashboardCases.length && (
-              <p className="v5-filter-empty">
-                Tidak ada aspirasi yang sesuai dengan filter.
-              </p>
-            )}
-          </div>
+          </ul>
+          {!data.notifications.length && (
+            <p className="r-quiet">Belum ada notifikasi.</p>
+          )}
         </section>
       </div>
+      {can(data, 'ddas') && (
+        <div className="v4-dashboard-grid v9-dashboard-single">
+          <section className="v4-panel">
+            <header>
+              <div>
+                <h2>Aspirasi terbaru</h2>
+              </div>
+              <Link href="/admin/ddas">
+                Lihat semua <ChevronRight />
+              </Link>
+            </header>
+            <div className="v4-table">
+              <div>
+                <b>No. Tiket</b>
+                <b>Perihal</b>
+                <b>Prioritas</b>
+                <b>Status</b>
+                <b>Unit</b>
+                <b>Masuk</b>
+              </div>
+              {dashboardCases.map((r) => (
+                <Link
+                  href={`/admin/ddas?tiket=${encodeURIComponent(r[0])}`}
+                  key={r[0]}
+                >
+                  {r.map((x, i) => (
+                    <span key={i}>
+                      {i === 3 ? (
+                        <span className="r-status" data-status={x}>
+                          {x}
+                        </span>
+                      ) : (
+                        x
+                      )}
+                    </span>
+                  ))}
+                </Link>
+              ))}
+              {!dashboardCases.length && (
+                <p className="v5-filter-empty">
+                  Tidak ada aspirasi yang cocok.
+                </p>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
 
 export function CmsEditorV4() {
-  const { data, loading, error, message, runAction } = useAdminPortal();
+  const { data, loading, error, failed, message, reload, runAction } =
+    useAdminPortal();
   const [selectedId, setSelectedId] = useState('');
   const selected = data.contents.find((item) => item.id === selectedId);
   const [title, setTitle] = useState('');
@@ -262,14 +324,30 @@ export function CmsEditorV4() {
   const [bodyText, setBodyText] = useState('');
   const [bodyEdited, setBodyEdited] = useState(false);
   const [contentTypeId, setContentTypeId] = useState('');
-  const [language, setLanguage] = useState('id');
   const [files, setFiles] = useState<File[]>([]);
   const [attachments, setAttachments] = useState<ContentMedia[]>([]);
   const [mediaBusy, setMediaBusy] = useState(false);
   const [mediaError, setMediaError] = useState('');
-  const fileName = files.length
-    ? files.map((f) => f.name).join(', ')
-    : 'Belum ada media dipilih';
+  const [visibility, setVisibility] = useState('public');
+  const [dirty, setDirty] = useState(false);
+  useLeaveWarning(dirty);
+  const typeKey = data.contentTypes.find(
+    (item) => item.id === contentTypeId,
+  )?.key;
+  const publisher = can(data, 'publish');
+  const reviewing = !publisher && selected?.status === 'in_review';
+  const ready = Boolean(
+    title.trim() && slug.trim() && contentTypeId && !reviewing,
+  );
+  /** Keeps the address in step with the publication that is open. */
+  const show = (id: string) => {
+    window.history.replaceState(
+      null,
+      '',
+      id ? `/admin/cms?id=${encodeURIComponent(id)}` : '/admin/cms',
+    );
+    setSelectedId(id);
+  };
   useEffect(() => {
     const params = new URLSearchParams(location.search);
     const wanted = params.get('id');
@@ -289,6 +367,8 @@ export function CmsEditorV4() {
     setSlug(selected.slug);
     setSummary(selected.summary);
     setContentTypeId(selected.content_type_id ?? '');
+    setVisibility(selected.visibility ?? 'public');
+    setDirty(false);
     const saved = selected.body as {
       blocks?: { text?: string }[];
       attachments?: Array<ContentMedia & { publicUrl?: string }>;
@@ -306,10 +386,8 @@ export function CmsEditorV4() {
     );
     setFiles([]);
   }, [selected?.id]);
-  const save = async (status: 'draft' | 'scheduled' | 'published') => {
-    if (!title.trim() || !slug.trim())
-      return alert('Judul dan slug wajib diisi.');
-    if (!contentTypeId) return alert('Tipe konten wajib dipilih.');
+  const save = async (status: 'draft' | 'published', submit = false) => {
+    if (!ready) return;
     setMediaBusy(true);
     setMediaError('');
     try {
@@ -351,19 +429,30 @@ export function CmsEditorV4() {
           },
           status,
           contentTypeId,
-          unitId: selected?.unit_id ?? data.units[0]?.id ?? '',
-          language,
-          visibility: 'public',
+          unitId:
+            selected?.unit_id ??
+            (can(data, 'contentAll') ? '' : (data.me?.unitIds?.[0] ?? '')),
+          language: selected?.language ?? 'id',
+          visibility,
         },
         status === 'published'
-          ? 'Konten berhasil dipublikasikan.'
-          : status === 'scheduled'
-            ? 'Konten berhasil dijadwalkan.'
-            : 'Draft berhasil disimpan.',
+          ? 'Tulisan sudah tampil di situs.'
+          : 'Draf tersimpan dan belum tampil di situs.',
       );
-      if (savedContent?.id) setSelectedId(savedContent.id);
+      setDirty(false);
+      if (savedContent?.id) {
+        show(savedContent.id);
+        if (submit)
+          await runAction(
+            'approval.submit',
+            { id: savedContent.id },
+            'Tulisan diajukan ke Sekretaris.',
+          );
+      }
     } catch (e) {
-      setMediaError(e instanceof Error ? e.message : 'Media belum tersimpan.');
+      setMediaError(
+        e instanceof Error ? e.message : 'Tulisan belum tersimpan.',
+      );
     } finally {
       setMediaBusy(false);
     }
@@ -382,86 +471,125 @@ export function CmsEditorV4() {
   return (
     <div className="v4-admin-content">
       <PageTitle
-        title="Editor Konten & Media"
-        copy="Kelola konten Berita, Kajian, Publikasi, Media, Program Kerja, dan lainnya tanpa coding."
+        title={selected ? 'Edit publikasi' : 'Publikasi baru'}
+        copy={
+          dirty
+            ? 'Ada perubahan yang belum disimpan'
+            : selected
+              ? `${contentStatus(selected.status)} · terakhir diubah ${new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(selected.updated_at))}`
+              : publisher
+                ? 'Isi judul dan tulisan, lalu simpan sebagai draf atau terbitkan.'
+                : 'Isi judul dan tulisan, lalu ajukan ke Sekretaris untuk diterbitkan.'
+        }
         actions={
           <>
-            <button disabled={mediaBusy} onClick={() => void save('draft')}>
-              <Save /> Simpan Draft
-            </button>
             <button
+              type="button"
+              disabled={mediaBusy || !ready}
               onClick={() => {
-                if (!selected)
-                  return alert(
-                    'Simpan konten terlebih dahulu untuk melihat pratinjau.',
-                  );
-                const key = data.contentTypes.find(
-                  (item) => item.id === selected.content_type_id,
-                )?.key;
-                const href =
-                  key === 'program'
-                    ? `/program/${selected.slug}`
-                    : key === 'd-trace'
-                      ? '/d-trace'
-                      : key === 'd-dar'
-                        ? '/d-dar'
-                        : `/berita/${selected.slug}`;
-                window.open(href, '_blank', 'noopener,noreferrer');
+                if (
+                  selected?.status === 'published' &&
+                  !confirm(
+                    'Tulisan ini akan hilang dari situs sampai diterbitkan lagi. Lanjutkan?',
+                  )
+                )
+                  return;
+                void save('draft');
               }}
             >
-              ◉ Preview
+              <Save />{' '}
+              {selected?.status === 'published'
+                ? 'Tarik ke draf'
+                : 'Simpan draf'}
             </button>
-            <button disabled={mediaBusy} onClick={() => void save('scheduled')}>
-              <CalendarDays /> Jadwalkan
-            </button>
+            {selected?.status === 'published' && (
+              <a
+                href={
+                  typeKey === 'program'
+                    ? `/program/${selected.slug}`
+                    : typeKey === 'd-trace'
+                      ? '/d-trace'
+                      : typeKey === 'd-dar'
+                        ? '/d-dar'
+                        : `/berita/${selected.slug}`
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                Lihat di situs
+              </a>
+            )}
             <button
               className="primary"
-              disabled={mediaBusy}
-              onClick={() => void save('published')}
+              disabled={mediaBusy || !ready}
+              onClick={() =>
+                void (publisher ? save('published') : save('draft', true))
+              }
             >
-              {selected?.status === 'published'
-                ? 'Simpan Perubahan'
-                : 'Publikasikan'}
+              {mediaBusy
+                ? 'Menyimpan…'
+                : !publisher
+                  ? 'Ajukan persetujuan'
+                  : selected?.status === 'published'
+                    ? 'Simpan perubahan'
+                    : 'Terbitkan'}
             </button>
           </>
         }
       />
-      {(loading || error || message) && (
-        <p className="v5-admin-message">
-          {loading ? 'Memuat data Supabase…' : error || message}
+      <AdminNotice
+        loading={loading}
+        error={mediaError || error}
+        failed={failed}
+        message={message}
+        onRetry={() => void reload()}
+      />
+      {reviewing && (
+        <p className="v5-admin-message" role="status">
+          Tulisan ini sedang ditinjau, jadi belum bisa diubah.
         </p>
       )}
-      <label>
-        Pilih konten untuk diedit
+      <Missing
+        items={[
+          !title.trim() && 'judul',
+          !slug.trim() && 'alamat halaman',
+          !contentTypeId && 'jenis tulisan',
+        ]}
+      />
+      <label className="r-picker">
+        Tulisan yang dibuka
         <select
           value={selectedId}
           disabled={mediaBusy}
           onChange={(event) => {
             window.location.assign(
-              '/admin/cms?id=' + encodeURIComponent(event.target.value),
+              event.target.value
+                ? '/admin/cms?id=' + encodeURIComponent(event.target.value)
+                : '/admin/cms',
             );
           }}
         >
-          <option value="">Konten baru</option>
+          <option value="">Tulisan baru</option>
           {data.contents
             .filter(
               (item) =>
                 item.content_type === 'berita' ||
-                item.content_type === 'd-sight',
+                item.content_type === 'd-sight' ||
+                item.id === selectedId,
             )
             .map((item) => (
               <option key={item.id} value={item.id}>
-                {item.title} — {item.status}
+                {item.title} ({contentStatus(item.status)})
               </option>
             ))}
         </select>
       </label>
-      <div className="v4-editor-grid">
+      <div className="v4-editor-grid" onChange={() => setDirty(true)}>
         <section className="v4-panel v4-editor">
-          <h2>Informasi Konten</h2>
+          <h2>Tulisan</h2>
           <div className="v4-form-two">
             <label>
-              Judul *
+              Judul
               <input
                 value={title}
                 onChange={(event) => {
@@ -478,7 +606,7 @@ export function CmsEditorV4() {
               />
             </label>
             <label>
-              Slug *
+              Alamat halaman (terisi otomatis)
               <input
                 value={slug}
                 onChange={(event) => setSlug(event.target.value)}
@@ -486,7 +614,7 @@ export function CmsEditorV4() {
             </label>
           </div>
           <label>
-            Ringkasan untuk kartu berita (opsional, bukan isi artikel)
+            Ringkasan di daftar berita (opsional)
             <textarea
               value={summary}
               onChange={(event) => setSummary(event.target.value)}
@@ -494,49 +622,28 @@ export function CmsEditorV4() {
           </label>
           <div className="v4-form-four">
             <label>
-              Tipe Konten
+              Jenis tulisan
               <select
                 value={contentTypeId}
                 onChange={(event) => setContentTypeId(event.target.value)}
               >
-                <option value="">Pilih tipe</option>
-                {data.contentTypes.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label>
-              Kategori
-              <select>
-                <option>Pendidikan</option>
-              </select>
-            </label>
-            <label>
-              Penulis
-              <select value={data.me?.id ?? ''} disabled>
-                <option value={data.me?.id}>
-                  {data.me?.name ?? 'Administrator'}
-                </option>
-              </select>
-            </label>
-            <label>
-              Bahasa
-              <select
-                value={language}
-                onChange={(event) => setLanguage(event.target.value)}
-              >
-                <option value="id">Bahasa Indonesia</option>
-                <option value="en">English</option>
+                <option value="">Pilih jenis</option>
+                {data.contentTypes
+                  .filter(
+                    (item) =>
+                      ['berita', 'd-sight'].includes(item.key) ||
+                      item.id === selected?.content_type_id,
+                  )
+                  .map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {contentType(item.key, item.name)}
+                    </option>
+                  ))}
               </select>
             </label>
           </div>
           <label>
-            Body / Isi Konten *
-            <div className="v4-rich-toolbar">
-              Paragraph　 <b>B</b>　<i>I</i>　<u>U</u>　☷　☰　🔗　▧
-            </div>
+            Isi tulisan
             <textarea
               className="v4-rich-body"
               dir="ltr"
@@ -548,17 +655,15 @@ export function CmsEditorV4() {
               }}
             />
           </label>
-          <label>
-            Tags
-            <input defaultValue="literasi digital　×　 AI　×　 mahasiswa　×　 pendidikan　×" />
-          </label>
         </section>
         <section className="v4-panel v4-media-editor">
-          <h2>Media</h2>
-          {mediaError && <p role="alert">{mediaError}</p>}
+          <h2>Gambar dan lampiran</h2>
           <EditableMedia
             items={attachments}
-            onChange={setAttachments}
+            onChange={(items) => {
+              setAttachments(items);
+              setDirty(true);
+            }}
             files={files}
             onFilesChange={setFiles}
             documents={
@@ -570,69 +675,69 @@ export function CmsEditorV4() {
         </section>
         <aside>
           <section className="v4-panel v4-preview">
-            <h2>Pratinjau Konten</h2>
+            <h2>Tampilan di daftar</h2>
             <Badge>
-              {data.contentTypes
-                .find((item) => item.id === contentTypeId)
-                ?.name?.toUpperCase() ?? 'TIPE BELUM DIPILIH'}
+              {contentType(
+                data.contentTypes.find((item) => item.id === contentTypeId)
+                  ?.key,
+                'Jenis belum dipilih',
+              )}
             </Badge>
-            <h3>{title || 'Judul konten'}</h3>
-            <p>{summary || 'Ringkasan konten akan tampil di sini.'}</p>
-            <small>
-              {data.me?.name ?? 'Administrator'}　　{fileName}
-            </small>
-          </section>
-          <section className="v4-panel">
-            <h2>Revisi & Riwayat</h2>
-            {selected ? (
-              <p>
-                ●　{selected.status}
-                <small>
-                  　
-                  {new Intl.DateTimeFormat('id-ID', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(new Date(selected.updated_at))}
-                </small>
-              </p>
-            ) : (
-              <p>Belum ada revisi untuk konten baru.</p>
-            )}
+            <h3>{title || 'Judul tulisan'}</h3>
+            <p>{summary || 'Ringkasan tampil di sini.'}</p>
           </section>
           <section className="v4-panel v4-danger">
-            <h2>Aksi Lanjutan</h2>
+            <h2>Lainnya</h2>
             <button
+              type="button"
+              disabled={!selected}
               onClick={() => {
-                setSelectedId('');
+                show('');
+                setBodyEdited(true);
+                setDirty(true);
                 setTitle(`${title} (Salinan)`);
                 setSlug(`${slug}-salinan`);
               }}
             >
-              Duplikasi Konten
+              Buat salinan
             </button>
-            <button onClick={exportContent}>Ekspor Konten</button>
-            <button onClick={() => selected && location.reload()}>
-              Rollback ke Data Tersimpan
+            <button type="button" onClick={exportContent}>
+              Unduh cadangan
+            </button>
+            <button
+              type="button"
+              disabled={!dirty}
+              onClick={() => location.reload()}
+            >
+              Batalkan perubahan
             </button>
             <button
               disabled={!selected}
               onClick={() =>
                 selected &&
-                confirm('Hapus konten ini?') &&
+                confirm(
+                  `Hapus “${selected.title}”? Tulisan akan hilang dari situs.`,
+                ) &&
                 void runAction(
                   'content.delete',
                   { id: selected.id },
-                  'Konten berhasil dihapus.',
-                ).then(() => {
-                  setSelectedId('');
-                  setTitle('');
-                  setSlug('');
-                  setSummary('');
-                  setBodyText('');
-                })
+                  'Tulisan dihapus.',
+                ).then(
+                  () => {
+                    show('');
+                    setAttachments([]);
+                    setFiles([]);
+                    setDirty(false);
+                    setTitle('');
+                    setSlug('');
+                    setSummary('');
+                    setBodyText('');
+                  },
+                  () => undefined,
+                )
               }
             >
-              <Trash2 /> Hapus Konten
+              <Trash2 /> Hapus tulisan
             </button>
           </section>
         </aside>
@@ -641,251 +746,11 @@ export function CmsEditorV4() {
   );
 }
 
-export function DdasCaseV4() {
-  const { data, loading, error, message, runAction } = useAdminPortal();
-  const current = data.ddasCases[0];
-  const [publicUpdate, setPublicUpdate] = useState('');
-  const [internalNote, setInternalNote] = useState('');
-  const caseAudit = data.audit.filter((item) => item.target_id === current?.id);
-  const timeline = [
-    'Masuk',
-    'Ditinjau',
-    'Diteruskan',
-    'Ditindaklanjuti',
-    'Selesai',
-  ];
-  return (
-    <div className="v4-admin-content">
-      <PageTitle
-        title="Detail Kasus D-DAS"
-        copy={
-          current
-            ? `Nomor tiket ${current.ticket_public_id} · data publik telah disanitasi.`
-            : 'Belum ada kasus D-DAS pada database.'
-        }
-        actions={
-          <button onClick={() => location.assign('/admin/dashboard')}>
-            ← Kembali
-          </button>
-        }
-      />
-      {(loading || error || message) && (
-        <p className="v5-admin-message">
-          {loading ? 'Memuat data Supabase…' : error || message}
-        </p>
-      )}
-      <div className="v4-case-summary">
-        {[
-          ['No. Tiket', current?.ticket_public_id ?? '—'],
-          ['Kategori', current?.subject ?? '—'],
-          ['Prioritas', current?.priority ?? '—'],
-          [
-            'Unit Penanggung Jawab',
-            current?.assigned_unit ?? 'Belum ditugaskan',
-          ],
-          ['Status Saat Ini', current?.status ?? '—'],
-          [
-            'SLA Respon',
-            current?.submitted_at
-              ? `${Math.max(0, Math.round(((Date.now() - new Date(current.submitted_at).getTime()) / 86400000) * 10) / 10)} hari`
-              : '—',
-          ],
-        ].map((x) => (
-          <span key={x[0]}>
-            <small>{x[0]}</small>
-            <b>{x[1]}</b>
-          </span>
-        ))}
-      </div>
-      <div className="v4-case-grid">
-        <aside>
-          <section className="v4-panel">
-            <h2>Ringkasan Aspirasi (Publik)</h2>
-            <p>{current?.subject ?? 'Belum ada ringkasan aspirasi.'}</p>
-            <div className="v4-mini-grid">
-              <span>
-                Dibuat oleh<b>Pengguna (Disamarkan)</b>
-              </span>
-              <span>
-                Periode
-                <b>
-                  {data.periods.find((item) => item.is_current)?.name ??
-                    'Belum diatur'}
-                </b>
-              </span>
-              <span>
-                Lokasi<b>Tidak dicatat pada ringkasan publik</b>
-              </span>
-              <span>
-                Lampiran Publik<b>Tidak ada data lampiran publik</b>
-              </span>
-            </div>
-          </section>
-          <section className="v4-panel v4-timeline">
-            <h2>Timeline Publik (Sanitized)</h2>
-            {(current?.timeline.length
-              ? current.timeline
-              : timeline.map((state) => ({
-                  state,
-                  message: 'Menunggu proses',
-                  occurredAt: '',
-                }))
-            ).map((item, i) => (
-              <p
-                key={`${item.state}-${i}`}
-                className={item.occurredAt ? 'done' : ''}
-              >
-                <Check />
-                <span>
-                  <b>{item.state}</b>
-                  <small>
-                    {item.occurredAt
-                      ? new Intl.DateTimeFormat('id-ID', {
-                          dateStyle: 'medium',
-                          timeStyle: 'short',
-                        }).format(new Date(item.occurredAt))
-                      : item.message}
-                  </small>
-                </span>
-              </p>
-            ))}
-          </section>
-        </aside>
-        <main>
-          <section className="v4-panel">
-            <nav className="v4-case-tabs">
-              <b>🔒 Catatan Internal</b>
-              <span>📎 Lampiran Internal</span>
-              <span>Penugasan Unit</span>
-            </nav>
-            <textarea
-              value={internalNote}
-              onChange={(event) => setInternalNote(event.target.value)}
-              placeholder="Tulis catatan internal (tidak akan ditampilkan ke publik)..."
-            />
-            <button
-              className="primary"
-              disabled={!current || !internalNote.trim()}
-              onClick={() =>
-                current &&
-                void runAction(
-                  'ddas.internal_note',
-                  { id: current.id, message: internalNote.trim() },
-                  'Catatan internal berhasil disimpan.',
-                ).then(() => setInternalNote(''))
-              }
-            >
-              <LockKeyhole /> Simpan Catatan
-            </button>
-          </section>
-          <section className="v4-panel">
-            <h2>Pesan Pembaruan Publik</h2>
-            <textarea
-              value={publicUpdate}
-              onChange={(event) => setPublicUpdate(event.target.value)}
-              placeholder="Tulis pembaruan untuk diinformasikan kepada pelapor..."
-            />
-            <button
-              className="primary"
-              disabled={!current || !publicUpdate.trim()}
-              onClick={() =>
-                current &&
-                void runAction(
-                  'ddas.public_update',
-                  { id: current.id, message: publicUpdate.trim() },
-                  'Pembaruan publik berhasil dikirim.',
-                ).then(() => setPublicUpdate(''))
-              }
-            >
-              <Send /> Kirim Pembaruan
-            </button>
-          </section>
-          <section className="v4-panel">
-            <h2>Ubah Status Workflow</h2>
-            <div className="v4-status-buttons">
-              {timeline.map((x, index) => {
-                const status = [
-                  'received',
-                  'triaged',
-                  'assigned',
-                  'in_progress',
-                  'resolved',
-                ][index];
-                return (
-                  <button
-                    key={x}
-                    disabled={!current}
-                    onClick={() =>
-                      current &&
-                      void runAction(
-                        'ddas.status',
-                        {
-                          id: current.id,
-                          status,
-                          message: `Status aspirasi diperbarui menjadi ${x}.`,
-                        },
-                        'Status workflow berhasil diperbarui.',
-                      )
-                    }
-                  >
-                    {x}
-                  </button>
-                );
-              })}
-            </div>
-            <p className="v4-blue-note">
-              <b>Status saat ini: {current?.status ?? '—'}</b>
-              <br />
-              Aspirasi baru diterima dan sedang dalam antrean peninjauan.
-            </p>
-          </section>
-        </main>
-        <aside>
-          <section className="v4-panel">
-            <h2>Log Aktor</h2>
-            {caseAudit.map((item) => (
-              <p key={item.id}>
-                <b>{item.actor_name ?? item.actor_type}</b>
-                <small>
-                  {item.action} ·{' '}
-                  {new Intl.DateTimeFormat('id-ID', {
-                    dateStyle: 'medium',
-                    timeStyle: 'short',
-                  }).format(new Date(item.occurred_at))}
-                </small>
-              </p>
-            ))}
-            {!caseAudit.length && (
-              <p className="v5-filter-empty">
-                Belum ada event audit untuk kasus ini.
-              </p>
-            )}
-          </section>
-          <section className="v4-panel">
-            <h2>Aktivitas Terbaru</h2>
-            {current?.timeline
-              .slice(-3)
-              .reverse()
-              .map((item) => (
-                <p key={`${item.state}-${item.occurredAt}`}>● {item.message}</p>
-              ))}
-            {!current?.timeline.length && <p>Belum ada aktivitas.</p>}
-          </section>
-          <section className="v4-panel">
-            <h2>Metadata Kasus</h2>
-            <p>ID Internal　{current?.id ?? '—'}</p>
-            <p>Sumber　Web Portal D-DAS</p>
-            <p>Perangkat　Tidak disimpan pada snapshot admin</p>
-            <p>Klasifikasi　Publik (Tersanitasi)</p>
-          </section>
-        </aside>
-      </div>
-    </div>
-  );
-}
+const sourceLabel = (type: string) =>
+  ({ page: 'Beranda', publication: 'Publikasi' })[type] ?? type;
 
 export function CommentsV4() {
-  const { data, loading, error, reload } = useAdminPortal();
+  const { data, loading, error, failed, reload } = useAdminPortal();
   const comments = data.comments.map((item) => ({
     id: item.id,
     threadId: item.thread_id,
@@ -896,72 +761,65 @@ export function CommentsV4() {
         : item.display_name || 'Pengguna',
     status:
       item.status === 'pending'
-        ? 'Perlu Penyaringan'
+        ? 'Perlu ditinjau'
         : item.status === 'published'
-          ? 'Dipublikasikan'
+          ? 'Tampil'
           : item.status === 'rejected'
             ? 'Ditolak'
             : item.status === 'deleted'
               ? 'Dihapus'
               : item.status,
     body: item.body,
-    source: item.resource_type === 'page' ? 'Beranda' : item.resource_type,
+    source: sourceLabel(item.resource_type),
     date: new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(
       new Date(item.created_at),
     ),
     createdAt: item.created_at,
+    reports: Number(item.report_count ?? 0),
   }));
   const [source, setSource] = useState('Semua');
   const [status, setStatus] = useState('Semua');
   const [sort, setSort] = useState('Terbaru');
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState(0);
+  const [selected, setSelected] = useState('');
+  const [deleting, setDeleting] = useState(false);
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [problem, setProblem] = useState('');
   const filtered = useMemo(
     () =>
       comments
         .filter(
           (item) =>
             (source === 'Semua' || item.source === source) &&
-            (status === 'Semua' || item.status === status) &&
+            (status === 'Semua' ||
+              (status === 'Dilaporkan'
+                ? item.reports > 0 && item.status !== 'Dihapus'
+                : item.status === status)) &&
             `${item.author} ${item.body}`
               .toLowerCase()
               .includes(query.toLowerCase()),
         )
         .sort((a, b) =>
           sort === 'Terlama'
-            ? a.date.localeCompare(b.date)
-            : b.date.localeCompare(a.date),
+            ? a.createdAt.localeCompare(b.createdAt)
+            : b.createdAt.localeCompare(a.createdAt),
         ),
     [comments, source, status, query, sort],
   );
-  const active = filtered[selected] ??
-    filtered[0] ?? {
-      id: '',
-      threadId: '',
-      parentId: undefined,
-      author: '—',
-      status: 'Kosong',
-      body: 'Belum ada komentar pada database.',
-      source: '—',
-      date: '—',
-      createdAt: '',
-    };
+  const active = filtered.find((item) => item.id === selected) ?? filtered[0];
   const replies = comments.filter(
-    (item) => item.threadId === active.threadId && item.parentId === active.id,
+    (item) =>
+      active &&
+      item.threadId === active.threadId &&
+      item.parentId === active.id,
   );
   async function deleteComment() {
-    if (!active.id) return;
-    if (
-      !window.confirm(
-        'Hapus komentar ini dari portal publik? Balasan lain tetap dipertahankan.',
-      )
-    )
-      return;
-    const reason = window.prompt(
-      'Alasan penghapusan komentar:',
-      'Melanggar ketentuan komentar',
-    );
-    if (!reason?.trim()) return;
+    if (!active || !reason.trim()) return;
+    setBusy(true);
+    setMessage('');
+    setProblem('');
     try {
       const response = await fetch('/api/admin/comments', {
         method: 'PUT',
@@ -973,35 +831,43 @@ export function CommentsV4() {
           reasonDetail: reason.trim(),
         }),
       });
-      if (!response.ok) return alert('Keputusan penyaringan gagal disimpan.');
+      if (!response.ok) throw new Error('delete_failed');
+      setDeleting(false);
+      setReason('');
+      setMessage('Komentar dihapus dari situs.');
       await reload();
     } catch {
-      alert('Komentar belum dapat dihapus. Coba kembali.');
+      setProblem('Komentar belum terhapus. Coba lagi.');
+    } finally {
+      setBusy(false);
     }
   }
   return (
     <div className="v4-admin-content">
       <PageTitle
-        title="Pemantauan Komentar"
-        copy="Komentar langsung tampil tanpa persetujuan. Pantau diskusi dan hapus komentar yang melanggar ketentuan."
+        title="Komentar"
+        copy="Komentar langsung tampil di situs. Hapus yang melanggar ketentuan."
       />
-      {(loading || error) && (
-        <p className="v5-admin-message">
-          {loading ? 'Memuat data Supabase…' : error}
-        </p>
-      )}
+      <AdminNotice
+        loading={loading}
+        error={problem || error}
+        failed={failed}
+        message={message}
+        onRetry={() => void reload()}
+      />
       <div className="v4-comment-stats">
         {[
-          ['Total Komentar', String(comments.length)],
+          ['Semua komentar', String(comments.length)],
           [
-            'Dipublikasikan',
-            String(
-              comments.filter((x) => x.status === 'Dipublikasikan').length,
-            ),
+            'Tampil',
+            String(comments.filter((x) => x.status === 'Tampil').length),
           ],
           [
-            'Anonim',
-            String(comments.filter((x) => x.author === 'Anonim').length),
+            'Dilaporkan',
+            String(
+              comments.filter((x) => x.reports > 0 && x.status !== 'Dihapus')
+                .length,
+            ),
           ],
           [
             'Dihapus',
@@ -1022,11 +888,11 @@ export function CommentsV4() {
           value={source}
           onChange={(event) => {
             setSource(event.target.value);
-            setSelected(0);
+            setSelected('');
           }}
           aria-label="Saring berdasarkan sumber"
         >
-          <option value="Semua">Semua Sumber</option>
+          <option value="Semua">Semua halaman</option>
           {[...new Set(comments.map((item) => item.source))].map((item) => (
             <option key={item}>{item}</option>
           ))}
@@ -1035,15 +901,20 @@ export function CommentsV4() {
           value={status}
           onChange={(event) => {
             setStatus(event.target.value);
-            setSelected(0);
+            setSelected('');
           }}
           aria-label="Saring berdasarkan status"
         >
-          <option value="Semua">Semua Status</option>
-          <option value="Dipublikasikan">Dipublikasikan</option>
+          <option value="Semua">Semua status</option>
+          <option value="Dilaporkan">Dilaporkan pembaca</option>
+          <option value="Tampil">Tampil</option>
           <option value="Dihapus">Dihapus</option>
         </select>
-        <select value={sort} onChange={(event) => setSort(event.target.value)}>
+        <select
+          value={sort}
+          onChange={(event) => setSort(event.target.value)}
+          aria-label="Urutkan komentar"
+        >
           <option>Terbaru</option>
           <option>Terlama</option>
         </select>
@@ -1052,9 +923,10 @@ export function CommentsV4() {
             value={query}
             onChange={(event) => {
               setQuery(event.target.value);
-              setSelected(0);
+              setSelected('');
             }}
-            placeholder="Cari komentar atau pengguna..."
+            aria-label="Cari komentar"
+            placeholder="Cari isi atau nama"
           />
           <Search />
         </label>
@@ -1064,324 +936,117 @@ export function CommentsV4() {
             setSource('Semua');
             setStatus('Semua');
             setQuery('');
-            setSelected(0);
+            setSelected('');
           }}
         >
-          Reset Filter
+          Hapus saringan
         </button>
       </div>
       <div className="v4-comments-grid">
         <section className="v4-panel">
-          <h2>Daftar Komentar</h2>
-          {filtered.map((item, i) => (
-            <article
-              className={`v4-comment-row ${active.body === item.body ? 'selected' : ''}`}
-              key={item.body}
-              onClick={() => setSelected(i)}
+          <h2>Daftar komentar</h2>
+          {filtered.map((item) => (
+            <button
+              type="button"
+              className={`v4-comment-row ${active?.id === item.id ? 'selected' : ''}`}
+              aria-pressed={active?.id === item.id}
+              key={item.id}
+              onClick={() => {
+                setSelected(item.id);
+                setDeleting(false);
+                setReason('');
+                // On a phone the preview sits below the list.
+                if (window.matchMedia('(max-width: 900px)').matches)
+                  requestAnimationFrame(() =>
+                    document
+                      .querySelector('.v4-thread')
+                      ?.scrollIntoView({ block: 'start' }),
+                  );
+              }}
             >
-              <input
-                type="checkbox"
-                aria-label={`Pilih komentar ${item.author}`}
-                onClick={(event) => event.stopPropagation()}
-              />
               <span>{item.author.slice(0, 2)}</span>
               <div>
                 <p>
-                  <Badge>{item.status}</Badge>　<b>{item.body}</b>
+                  <b>{item.body}</b>
                 </p>
                 <small>
-                  {item.source === 'Berita'
-                    ? 'Berita: Seminar Nasional Pendidikan'
-                    : 'Beranda'}
-                  　　💬 {i}
+                  {item.author} · {item.source} · {item.status}
+                  {item.reports > 0 && ` · ${item.reports} laporan`}
                 </small>
               </div>
               <time>{item.date}</time>
-            </article>
+            </button>
           ))}
           {!filtered.length && (
-            <p className="v5-filter-empty">
-              Tidak ada komentar yang sesuai dengan filter.
-            </p>
+            <p className="v5-filter-empty">Tidak ada komentar yang cocok.</p>
           )}
         </section>
-        <section className="v4-panel v4-thread">
-          <h2>
-            Pratinjau Utas　<Badge>{active.status}</Badge>
-          </h2>
-          <article>
-            <b>😎　{active.author}</b>
-            <small>{active.date}</small>
-            <p>{active.body}</p>
-          </article>
-          <p>{replies.length} balasan</p>
-          {replies.map((reply) => (
-            <article className="reply" key={reply.id}>
-              <b>{reply.author}</b>
-              <small>{reply.date}</small>
-              <p>{reply.body}</p>
-            </article>
-          ))}
-          <footer>
-            <button
-              disabled={!active.id || active.status === 'Dihapus'}
-              onClick={() => void deleteComment()}
-            >
-              <Trash2 /> Hapus Komentar
-            </button>
-            <button
-              onClick={() =>
-                active.id &&
-                location.assign(`/admin/comments?comment=${active.id}`)
-              }
-            >
-              Lihat Thread Lengkap
-            </button>
-          </footer>
+        <section className="v4-panel v4-thread r-anchor">
+          {active ? (
+            <>
+              <h2>Isi komentar</h2>
+              <article>
+                <b>{active.author}</b>
+                <small>
+                  {active.date} · {active.status}
+                </small>
+                <p>{active.body}</p>
+              </article>
+              {replies.length > 0 && <p>{replies.length} balasan</p>}
+              {replies.map((reply) => (
+                <article className="reply" key={reply.id}>
+                  <b>{reply.author}</b>
+                  <small>{reply.date}</small>
+                  <p>{reply.body}</p>
+                </article>
+              ))}
+              {active.status !== 'Dihapus' && !deleting && (
+                <footer>
+                  <button type="button" onClick={() => setDeleting(true)}>
+                    <Trash2 /> Hapus komentar
+                  </button>
+                </footer>
+              )}
+              {deleting && (
+                <div className="v5-admin-form r-confirm">
+                  <label>
+                    Alasan menghapus
+                    <input
+                      value={reason}
+                      list="delete-reasons"
+                      autoFocus
+                      onChange={(event) => setReason(event.target.value)}
+                      placeholder="Contoh: membuka data pribadi"
+                    />
+                  </label>
+                  <datalist id="delete-reasons">
+                    <option value="Menghina atau mengancam" />
+                    <option value="Membuka data pribadi" />
+                    <option value="Spam atau iklan" />
+                    <option value="Informasi keliru" />
+                  </datalist>
+                  <p>Komentar hilang dari situs. Balasannya tetap tampil.</p>
+                  <div className="r-actions">
+                    <button
+                      type="button"
+                      className="danger"
+                      disabled={busy || !reason.trim()}
+                      onClick={() => void deleteComment()}
+                    >
+                      {busy ? 'Menghapus…' : 'Hapus dari situs'}
+                    </button>
+                    <button type="button" onClick={() => setDeleting(false)}>
+                      Batal
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <p className="v5-filter-empty">Pilih komentar untuk membacanya.</p>
+          )}
         </section>
       </div>
-    </div>
-  );
-}
-
-export function IamV4() {
-  const { data, loading, error } = useAdminPortal();
-  const users = data.users.map((user) => {
-    const role = user.roles[0];
-    const unit = data.units.find((item) => item.id === role?.unitId);
-    return [
-      user.display_name,
-      unit?.name ?? 'Semua Unit',
-      role?.name ?? 'Tanpa Role',
-      user.status === 'active' ? 'Aktif' : user.status,
-      user.email_normalized ?? '',
-      user.last_active_at ?? '',
-    ];
-  });
-  const [userQuery, setUserQuery] = useState('');
-  const [unitFilter, setUnitFilter] = useState('Semua');
-  const [roleFilter, setRoleFilter] = useState('Semua');
-  const [statusFilter, setStatusFilter] = useState('Semua');
-  const filteredUsers = useMemo(
-    () =>
-      users.filter(
-        (user) =>
-          (unitFilter === 'Semua' || user[1] === unitFilter) &&
-          (roleFilter === 'Semua' || user[2] === roleFilter) &&
-          (statusFilter === 'Semua' || user[3] === statusFilter) &&
-          `${user[0]} ${user[1]} ${user[2]}`
-            .toLowerCase()
-            .includes(userQuery.toLowerCase()),
-      ),
-    [userQuery, unitFilter, roleFilter, statusFilter],
-  );
-  return (
-    <div className="v4-admin-content">
-      <PageTitle
-        title="Pengguna, Role, Permission & DPM Units"
-        copy="Kelola akun pengguna, role, izin akses, dan unit DPM secara terpusat dan aman."
-      />
-      {(loading || error) && (
-        <p className="v5-admin-message">
-          {loading ? 'Memuat data Supabase…' : error}
-        </p>
-      )}
-      <div className="v5-role-note">
-        <ShieldCheck />
-        <p>
-          <b>Role ORMAWA menggantikan Viewer</b>
-          <span>
-            Setelah permintaan halaman disetujui, ORMAWA dapat mengelola dan
-            menerbitkan halaman organisasinya sendiri. Super Admin, Chairperson,
-            dan Secretary tetap dapat melakukan intervensi.
-          </span>
-        </p>
-      </div>
-      <nav className="v4-iam-tabs">
-        {[
-          'Ringkasan',
-          'Pengguna',
-          'Role',
-          'Permission Matrix',
-          'DPM Units',
-          'Akses per Unit',
-        ].map((x, i) => (
-          <button
-            className={i === 1 ? 'active' : ''}
-            key={x}
-            onClick={() =>
-              location.assign(
-                x === 'Permission Matrix'
-                  ? '/admin/permission'
-                  : `#${x.toLowerCase().replaceAll(' ', '-')}`,
-              )
-            }
-          >
-            {x}
-          </button>
-        ))}
-      </nav>
-      <div className="v4-iam-grid">
-        <section className="v4-panel">
-          <header>
-            <div>
-              <h2>Daftar Pengguna</h2>
-              <p>Kelola akun pengguna dan penetapan role berdasarkan unit.</p>
-            </div>
-            <button
-              className="primary"
-              onClick={() => location.assign('/admin/settings?tab=users')}
-            >
-              <Plus /> Tambah Pengguna
-            </button>
-          </header>
-          <div className="v4-iam-filters">
-            <input
-              value={userQuery}
-              onChange={(event) => setUserQuery(event.target.value)}
-              placeholder="Cari nama, email, atau unit..."
-            />
-            <select
-              value={unitFilter}
-              onChange={(event) => setUnitFilter(event.target.value)}
-            >
-              <option value="Semua">Semua Unit</option>
-              {[...new Set(users.map((user) => user[1]))].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-            <select
-              value={roleFilter}
-              onChange={(event) => setRoleFilter(event.target.value)}
-            >
-              <option value="Semua">Semua Role</option>
-              {[...new Set(users.map((user) => user[2]))].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-            <select
-              value={statusFilter}
-              onChange={(event) => setStatusFilter(event.target.value)}
-            >
-              <option value="Semua">Semua Status</option>
-              {[...new Set(users.map((user) => user[3]))].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </div>
-          <div className="v4-table v4-users-table">
-            <div>
-              <b>Nama</b>
-              <b>Unit</b>
-              <b>Role</b>
-              <b>Status</b>
-              <b>Terakhir Aktif</b>
-            </div>
-            {filteredUsers.map((u, i) => (
-              <p key={u[0]}>
-                <span>
-                  <b>{u[0]}</b>
-                  <small>{u[4]}</small>
-                </span>
-                <span>
-                  <Badge>{u[1]}</Badge>
-                </span>
-                <span>
-                  <Badge>{u[2]}</Badge>
-                </span>
-                <span>
-                  <Badge>{u[3]}</Badge>
-                </span>
-                <span>
-                  {u[5]
-                    ? new Intl.DateTimeFormat('id-ID', {
-                        dateStyle: 'medium',
-                      }).format(new Date(u[5]))
-                    : 'Belum pernah'}
-                </span>
-              </p>
-            ))}
-            {!filteredUsers.length && (
-              <p className="v5-filter-empty">
-                Tidak ada pengguna yang sesuai dengan filter.
-              </p>
-            )}
-          </div>
-        </section>
-        <aside>
-          <section className="v4-panel">
-            <header>
-              <h2>DPM Units</h2>
-              <button
-                className="primary"
-                onClick={() => location.assign('/admin/settings?tab=units')}
-              >
-                <Plus /> Tambah Unit
-              </button>
-            </header>
-            {data.units.map((x) => (
-              <p className="v4-unit-row" key={x.id}>
-                <b>{x.name}</b>
-                <span>{x.code}</span>
-                <span>
-                  {
-                    data.users.filter((user) =>
-                      user.roles.some((role) => role.unitId === x.id),
-                    ).length
-                  }
-                </span>
-                <button
-                  onClick={() =>
-                    location.assign(`/admin/settings?tab=units&id=${x.id}`)
-                  }
-                >
-                  ✎
-                </button>
-              </p>
-            ))}
-          </section>
-          <div className="v4-security-note">
-            <ShieldCheck />
-            <p>
-              <b>Kelola Unit Tanpa Coding</b>
-              <small>Super Admin dapat menambah unit baru kapan saja.</small>
-            </p>
-          </div>
-        </aside>
-      </div>
-      <section className="v4-panel v4-permission">
-        <h2>Permission Matrix</h2>
-        <div className="v4-permission-grid">
-          <b>Permission</b>
-          {[
-            'super_admin',
-            'chairperson',
-            'secretary',
-            'dpm_unit',
-            'ormawa',
-          ].map((key) => (
-            <b key={key}>
-              {data.roles.find((role) => role.key === key)?.name ?? key}
-            </b>
-          ))}
-          {data.permissions
-            .slice(0, 8)
-            .flatMap((permission) => [
-              <span key={permission.key}>{permission.key}</span>,
-              ...[
-                'super_admin',
-                'chairperson',
-                'secretary',
-                'dpm_unit',
-                'ormawa',
-              ].map((roleKey) => (
-                <i key={permission.key + roleKey}>
-                  {permission.roles?.[roleKey] ? '✓' : '□'}
-                </i>
-              )),
-            ])}
-        </div>
-      </section>
     </div>
   );
 }

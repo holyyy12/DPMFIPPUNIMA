@@ -88,7 +88,7 @@ export async function GET() {
         copy: item.summary,
         unit: metadata?.unit ?? 'DPM FIPP',
         media: metadata?.media ?? 'photo',
-        image: metadata?.image ?? '/fipp-campus-hero.png',
+        image: metadata?.image ?? '/dpm-2026-2027-crop.webp',
         documentation:
           metadata?.documentation ??
           (metadata?.image?.startsWith('https://')
@@ -143,7 +143,7 @@ export async function PUT(request: Request) {
             (m) =>
               m.mimeType?.startsWith('image/') ||
               /\.(png|jpe?g|webp|gif|avif)(\?|$)/i.test(m.url),
-          )?.url ?? '/fipp-campus-hero.png',
+          )?.url ?? '/dpm-2026-2027-crop.webp',
         p_documentation: input.documentation,
         p_continuity_indicator: input.continuityIndicator,
         p_success_indicator: input.successIndicator,

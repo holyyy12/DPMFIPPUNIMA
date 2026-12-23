@@ -14,7 +14,7 @@ type Survey = {
 
 export function HomeSurveyCard() {
   const [survey, setSurvey] = useState<Survey | null>(null);
-  const [message, setMessage] = useState('Memuat survei…');
+  const [message, setMessage] = useState('');
   useEffect(() => {
     let controller: AbortController;
     async function load() {
@@ -33,7 +33,7 @@ export function HomeSurveyCard() {
         if (!response.ok || !payload.ok) throw new Error('survey_unavailable');
         if (signal.aborted) return;
         setSurvey(payload.data?.[0] ?? null);
-        setMessage(payload.data?.length ? '' : 'Belum ada survei aktif.');
+        setMessage('');
       } catch {
         if (!signal.aborted)
           setMessage(
@@ -48,13 +48,14 @@ export function HomeSurveyCard() {
       window.removeEventListener('focus', load);
     };
   }, []);
+  if (!survey && !message) return null;
   return (
     <article>
       <header>
         <span>
           <Vote />
         </span>
-        <h2>D-SIGHT Survei</h2>
+        <h2>Survei D-SIGHT</h2>
       </header>
       <div className="home-survey-summary" aria-live="polite">
         {message ? (
@@ -93,15 +94,15 @@ export function HomeSurveyCard() {
               })}
               <small>{survey.responses} respons masuk · hasil sementara</small>
               {survey.options.length > 3 && (
-                <small>Semua pilihan tersedia di halaman survei.</small>
+                <small>Semua pilihan tersedia di halaman D-SIGHT.</small>
               )}
             </>
           )
         )}
       </div>
       <footer>
-        <Link href="/survei">
-          Pilih Isu <ArrowRight />
+        <Link href="/d-sight#survei">
+          Isi survei <ArrowRight />
         </Link>
       </footer>
     </article>

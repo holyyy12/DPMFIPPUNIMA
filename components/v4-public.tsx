@@ -4,53 +4,49 @@ import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import {
   ArrowRight,
-  BarChart3,
-  Building2,
   Check,
-  FileText,
   Megaphone,
   Search,
   Send,
   ShieldCheck,
-  Users,
-  Vote,
 } from 'lucide-react';
 import { PublicHeader } from './public-header';
+import { LogoPhilosophy } from './logo-philosophy';
+import { TeamPhoto, teamPhotoCrop } from './team-photo';
 import { PublicFooter } from './public-footer';
 import { PublicComments } from './public-comments';
 import { HomeSurveyCard } from './home-survey-card';
 import { ContentGallery } from './content-gallery';
 import { OrganizationLogo } from './organization-logo';
 import { contentMedia } from '@/lib/content-media';
+import { DdasOutcomes } from './ddas-outcomes';
 import { DdasWorkspace } from './ddas-workspace';
 import { usePublicPortal } from './use-public-portal';
-import { formatPublicDate, publicAssetUrl } from '@/lib/public-portal';
-import { type } from 'os';
-
-const campusHero = '/fipp-campus-hero.png';
+import { contentType } from '@/lib/labels';
+import {
+  formatPublicDate,
+  type PublicContent,
+  publicAssetUrl,
+} from '@/lib/public-portal';
+import { AspirationJourney } from './aspiration-journey';
+import { AspirationScale } from './aspiration-scale';
+import { CountUp, RisingWords } from './motion';
+import { RouteLine } from './route-line';
 
 export function PublicFrame({ children }: { children: React.ReactNode }) {
   return (
     <main className="v4-public v5-public">
       <PublicHeader />
       {children}
-      <div className="v5-shell">
-        <section className="v4-public-cta">
-          <div>
-            <Users />
-            <span>
-              <b>
-                DPM hadir untuk mendengar, mewakili, dan mengawal setiap
-                aspirasi mahasiswa.
-              </b>
-              <small>Bersama membangun FIPP yang lebih baik.</small>
-            </span>
-          </div>
+      <section className="v4-public-cta">
+        <RouteLine />
+        <div className="v5-shell">
+          <h2>Sampaikan keluhan atau usulan Anda ke DPM</h2>
           <Link href="/ddas">
-            <Send /> Kirim Aspirasi Sekarang
+            <Send /> Kirim aspirasi
           </Link>
-        </section>
-      </div>
+        </div>
+      </section>
       <PublicFooter />
     </main>
   );
@@ -58,6 +54,7 @@ export function PublicFrame({ children }: { children: React.ReactNode }) {
 
 export function V4Home() {
   const { data, loading, error } = usePublicPortal();
+  const ready = !loading && !error;
   const savedHome = (data.settings['site.home'] ??
     data.settings['site_content.home_hero'] ??
     {}) as Partial<{
@@ -70,172 +67,250 @@ export function V4Home() {
     cta2: string;
     cta2Href: string;
   }>;
-  const latestNews = data.contents
+  // The admin form saves the old bundled photo as its default value; only a
+  // photo that was really uploaded replaces the team photo.
+  const customImage = /^\/(fipp-campus|dpm-2026)/.test(savedHome.image ?? '')
+    ? undefined
+    : savedHome.image;
+  const [lead, ...moreNews] = data.contents
     .filter((item) => item.content_type === 'berita')
-    .slice(0, 3);
+    .slice(0, 4);
   const studies = data.contents
     .filter((item) => item.content_type === 'd-sight')
-    .slice(0, 3);
+    .slice(0, 4);
+  const facts = [
+    [data.ddas.total, 'aspirasi masuk'],
+    [data.ddas.completed, 'aspirasi selesai'],
+    [
+      data.contents.filter((item) => item.content_type === 'program').length,
+      'program kerja',
+    ],
+    [data.organizations.length, 'ORMAWA aktif'],
+  ] as const;
   return (
     <PublicFrame>
       <section
-        className="v5-home-hero"
+        className={customImage ? 'v5-home-hero' : 'v5-home-hero r-team-hero'}
         style={
-          {
-            '--campus': `url(${savedHome.image ?? campusHero})`,
-          } as React.CSSProperties
+          customImage
+            ? ({ '--campus': `url(${customImage})` } as React.CSSProperties)
+            : undefined
         }
       >
+        {!customImage && <TeamPhoto />}
         <div className="v5-shell">
           <div className="v5-hero-copy">
-            <h2>
-              {savedHome.subtitle ??
-                'Aspirasi, Legislasi, dan Pengawasan Mahasiswa.'}
-            </h2>
+            <h1>
+              <RisingWords
+                text={
+                  savedHome.subtitle ||
+                  'Aspirasi, Legislasi, dan Pengawasan Mahasiswa'
+                }
+              />
+            </h1>
             <p>
               {savedHome.paragraph ??
-                'DPM FIPP UNIMA hadir sebagai jembatan komunikasi antara mahasiswa dan fakultas untuk mendorong perubahan, transparansi, dan kemajuan bersama.'}
+                'DPM FIPP UNIMA membawa aspirasi mahasiswa ke fakultas. Kirim keluhan atau usulan Anda, lalu pantau perkembangannya dengan nomor tiket.'}
             </p>
             <div>
               <Link
-                className="v6-cta v6-cta-secondary"
-                href={savedHome.cta1Href ?? '/tentang'}
+                className="v6-cta v6-cta-primary"
+                href={savedHome.cta2Href || '/ddas'}
               >
-                <ShieldCheck /> {savedHome.cta1 ?? ''}
+                <Send /> {savedHome.cta2 || 'Kirim aspirasi'}
               </Link>
               <Link
-                className="v6-cta v6-cta-primary"
-                href={savedHome.cta2Href ?? '/ddas'}
+                className="v6-cta v6-cta-secondary"
+                href={savedHome.cta1Href || '/tentang'}
               >
-                <Send /> {savedHome.cta2 ?? 'Kirim Aspirasi'}
+                {savedHome.cta1 || 'Tentang DPM'}
               </Link>
             </div>
           </div>
+          {ready ? (
+            <dl className="r-facts">
+              {facts.map(([value, label]) => (
+                <div key={label}>
+                  <dt>{label}</dt>
+                  <dd>
+                    <CountUp value={value} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <p className="r-hero-status" role="status">
+              {loading ? 'Memuat data terbaru…' : error}
+            </p>
+          )}
         </div>
       </section>
-      {(loading || error) && (
-        <p className="v5-shell v5-filter-empty">
-          {loading ? 'Jaringanmu Lamban, Tunggu Sebentar...' : error}
-        </p>
+
+      {lead && (
+        <section className="v5-shell r-section">
+          <header className="r-head">
+            <h2>Berita terbaru</h2>
+            <Link href="/d-sight#berita">
+              Semua berita <ArrowRight />
+            </Link>
+          </header>
+          <div className={moreNews.length ? 'r-news' : 'r-news r-news-single'}>
+            <Link className="r-lead" href={`/berita/${lead.slug}`}>
+              <span className="r-photo">
+                <img src={publicAssetUrl(lead)} alt="" />
+              </span>
+              <small>
+                {formatPublicDate(lead.published_at ?? lead.updated_at)}
+              </small>
+              <h3>{lead.title}</h3>
+              {lead.summary && <p>{lead.summary}</p>}
+            </Link>
+            {moreNews.length > 0 && (
+              <div className="r-news-list">
+                {moreNews.map((item) => (
+                  <Link href={`/berita/${item.slug}`} key={item.id}>
+                    <span className="r-photo">
+                      <img src={publicAssetUrl(item)} alt="" loading="lazy" />
+                    </span>
+                    <span>
+                      <small>
+                        {formatPublicDate(item.published_at ?? item.updated_at)}
+                      </small>
+                      <b>{item.title}</b>
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
+        </section>
       )}
-      <section className="v5-shell v5-home-cards">
-        <article>
-          <header>
-            <span>
-              <FileText />
-            </span>
-            <h2>Berita Terbaru</h2>
-            <Link href="/d-sight?tab=berita">Lihat semua</Link>
-          </header>
-          <div className="v5-mini-news">
-            {latestNews.map((item) => (
-              <Link href={`/berita/${item.slug}`} key={item.slug}>
-                <img src={publicAssetUrl(item)} alt="" />
-                <span>
-                  <b>{item.title}</b>
-                  <small>
-                    {formatPublicDate(item.published_at ?? item.updated_at)}
-                  </small>
-                </span>
+
+      <AspirationJourney ddas={data.ddas} ready={ready} />
+
+      {ready && <AspirationScale ddas={data.ddas} />}
+
+      <DdasOutcomes items={data.outcomes} more />
+
+      <section className="v5-shell r-section r-insight">
+        {studies.length > 0 && (
+          <div>
+            <header className="r-head">
+              <h2>Kajian D-SIGHT</h2>
+              <Link href="/d-sight">
+                Semua kajian <ArrowRight />
               </Link>
-            ))}
+            </header>
+            <div className="r-studies">
+              {studies.map((item) => (
+                <Link href={`/berita/${item.slug}`} key={item.id}>
+                  <span>
+                    <b>{item.title}</b>
+                    <small>
+                      {formatPublicDate(item.published_at ?? item.updated_at)}
+                    </small>
+                  </span>
+                  <ArrowRight />
+                </Link>
+              ))}
+            </div>
           </div>
-        </article>
-        <article>
-          <header>
-            <span>
-              <Megaphone />
-            </span>
-            <h2>D-DAS</h2>
-          </header>
-          <strong>
-            {data.ddas.total} <small>Total Aspirasi</small>
-          </strong>
-          <div className="v5-status-list">
-            <p>
-              <i />
-              Dalam proses <b>{data.ddas.inProgress}</b>
-            </p>
-            <p>
-              <i />
-              Ditindaklanjuti <b>{data.ddas.followedUp}</b>
-            </p>
-            <p>
-              <i />
-              Selesai <b>{data.ddas.completed}</b>
-            </p>
-          </div>
-          <footer className="v6-card-actions">
-            <Link href="/ddas">
-              <Send /> Sampaikan Aspirasi
-            </Link>
-            <Link href="/ddas#lacak-aspirasi">
-              <Search /> Lacak Aspirasi
-            </Link>
-          </footer>
-        </article>
-        <article>
-          <header>
-            <span>
-              <BarChart3 />
-            </span>
-            <h2>D-SIGHT Kajian</h2>
-            <Link href="/d-sight">Lihat semua</Link>
-          </header>
-          <div className="v5-study-list">
-            {studies.map((x) => (
-              <p key={x.title}>
-                <FileText />
-                <span>
-                  <b>{x.title}</b>
-                  <small>
-                    {formatPublicDate(x.published_at ?? x.updated_at)}
-                  </small>
-                </span>
-              </p>
-            ))}
-          </div>
-          <footer>
-            <Link href="/d-sight">
-              Akses Kajian <ArrowRight />
-            </Link>
-          </footer>
-        </article>
-        <HomeSurveyCard />
-        <article>
-          <header>
-            <span>
-              <Building2 />
-            </span>
-            <h2>ORMAWA FIPP</h2>
-            <Link href="/ormawa">Lihat semua</Link>
-          </header>
-          <strong>
-            {data.organizations.length} <small>ORMAWA Aktif</small>
-          </strong>
-          <div className="v5-logo-cloud">
-            {data.organizations.slice(0, 6).map((x) => (
-              <Link
-                href={`/ormawa/${x.slug}`}
-                key={x.slug}
-                style={{ background: '#075d46' }}
-              >
-                <OrganizationLogo
-                  name={x.name}
-                  shortName={x.shortName}
-                  logo={x.contact?.logo}
-                />
-              </Link>
-            ))}
-          </div>
-          <footer>
-            <Link href="/ormawa">
-              Kenali ORMAWA <ArrowRight />
-            </Link>
-          </footer>
-        </article>
+        )}
+        <div className="r-survey">
+          <HomeSurveyCard />
+        </div>
       </section>
+
+      {data.organizations.length > 0 && (
+        <section className="v5-shell r-section r-ormawa">
+          <header className="r-head">
+            <h2>ORMAWA di FIPP</h2>
+            <Link href="/ormawa">
+              Kenali semua ORMAWA <ArrowRight />
+            </Link>
+          </header>
+          <div className="r-ormawa-list">
+            {data.organizations.slice(0, 8).map((item) => (
+              <Link href={`/ormawa/${item.slug}`} key={item.slug}>
+                <OrganizationLogo
+                  name={item.name}
+                  shortName={item.shortName}
+                  logo={item.contact?.logo}
+                />
+                <b>{item.shortName || item.name}</b>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </PublicFrame>
+  );
+}
+
+type OrganizationPerson = {
+  id?: number;
+  role: string;
+  name: string;
+  unit: string;
+  image?: string;
+};
+
+const isHead = (person: OrganizationPerson) =>
+  /^(ketua|koordinator)\b/i.test((person.role ?? '').trim());
+
+const leaderOrder = [/^ketua\b/i, /^wakil ketua\b/i, /^sekretaris\b/i];
+
+/**
+ * Ketua, Wakil Ketua and Sekretaris lead the page in that order. Everyone else,
+ * including the head of a commission, is listed under their unit.
+ */
+function arrangeOrganization(people: OrganizationPerson[]) {
+  const leaders: Array<{ person: OrganizationPerson; rank: number }> = [];
+  const units = new Map<string, OrganizationPerson[]>();
+  for (const person of people) {
+    const role = (person.role ?? '').trim();
+    const unit = (person.unit ?? '').trim().replace(/\s+/g, ' ');
+    const rank = leaderOrder.findIndex((pattern) => pattern.test(role));
+    if (rank >= 0 && !/komisi/i.test(`${role} ${unit}`)) {
+      leaders.push({ person, rank });
+    } else {
+      const name = unit || 'Pengurus lainnya';
+      units.set(name, [...(units.get(name) ?? []), person]);
+    }
+  }
+  return {
+    leaders: leaders
+      .sort(
+        (a, b) =>
+          a.rank - b.rank ||
+          a.person.role.localeCompare(b.person.role, 'id', { numeric: true }),
+      )
+      .map(({ person }) => person),
+    units: [...units]
+      .sort(([a], [b]) => a.localeCompare(b, 'id', { numeric: true }))
+      .map(([unit, members]): [string, OrganizationPerson[]] => [
+        unit,
+        // The head of the unit first, the rest in the saved order.
+        [...members].sort((a, b) => Number(isHead(b)) - Number(isHead(a))),
+      ]),
+  };
+}
+
+function PersonCard({ person }: { person: OrganizationPerson }) {
+  const photo =
+    person.image && person.image !== '/dpm-crest.png' ? person.image : '';
+  return (
+    <article>
+      <img
+        className={photo ? undefined : 'r-no-photo'}
+        src={photo || '/dpm-crest.png'}
+        alt={photo ? `Foto ${person.name}` : ''}
+      />
+      <span>
+        <small>{person.role}</small>
+        <b>{person.name}</b>
+      </span>
+    </article>
   );
 }
 
@@ -246,35 +321,25 @@ export function V4About() {
     | undefined;
   const organizationMembers =
     (data.settings['site.organization_structure'] as
-      | Array<{
-          id?: number;
-          role: string;
-          name: string;
-          unit: string;
-          image?: string;
-        }>
+      | OrganizationPerson[]
       | undefined) ?? [];
+  const { leaders, units } = arrangeOrganization(organizationMembers);
   return (
     <PublicFrame>
-      <section
-        className="v5-about-hero"
-        style={{ '--campus': `url(${campusHero})` } as React.CSSProperties}
-      >
+      <section className="v5-about-hero r-team-hero">
+        <TeamPhoto />
         <div className="v5-shell">
-          <small>Beranda › Tentang</small>
+          <small>Profil</small>
           <h1 className="v5-shell-h1">Tentang DPM FIPP UNIMA</h1>
           <h2 className="v5-shell-h2">
-            Representasi, Aspirasi, Legislasi, dan Pengawasan Mahasiswa.
+            Representasi, Aspirasi, Legislasi, dan Pengawasan Mahasiswa
           </h2>
-          <p className="v5-shell-p">{about?.description ?? ''}</p>
-          <div className="v4-period">
-            <span>
-              Dewan Perwakilan<b>Mahasiswa</b>
-            </span>
-            <span>
-              Periode Aktif<b>{data.period.name ?? 'Belum diatur'}</b>
-            </span>
-          </div>
+          {about?.description && (
+            <p className="v5-shell-p">{about.description}</p>
+          )}
+          {data.period.name && (
+            <p className="v5-shell-p">Periode {data.period.name}</p>
+          )}
         </div>
       </section>
       {(loading || error) && (
@@ -282,32 +347,33 @@ export function V4About() {
           {loading ? 'Memuat data publik…' : error}
         </p>
       )}
+      <LogoPhilosophy />
       <section className="v5-shell v5-org">
         <header>
-          <h2 className="v5-shell-h2">Struktur Organisasi DPM FIPP UNIMA</h2>
+          <h2 className="v5-shell-h2">Struktur organisasi</h2>
         </header>
-        <div className="v6-org-people">
-          {organizationMembers.map((person, index) => (
-            <article className={index < 2 ? 'leader' : ''} key={person.role}>
-              <img
-                src={person.image ?? '/dpm-crest.png'}
-                alt={`Foto ${person.name}`}
-              />
-              <span>
-                <small>{person.role}</small>
-                <b>{person.name}</b>
-                <em>{person.unit}</em>
-              </span>
-            </article>
-          ))}
-        </div>
+        {leaders.length > 0 && (
+          <div className="v6-org-people r-leaders">
+            {leaders.map((person, index) => (
+              <PersonCard key={person.id ?? index} person={person} />
+            ))}
+          </div>
+        )}
+        {units.map(([unit, people]) => (
+          <section className="r-unit" key={unit}>
+            <h3>{unit}</h3>
+            <div className="v6-org-people">
+              {people.map((person, index) => (
+                <PersonCard key={person.id ?? index} person={person} />
+              ))}
+            </div>
+          </section>
+        ))}
         <section className="v5-about-ormawa">
           <div>
-            <span>ORMAWA FIPP</span>
-            <h2>Kenali organisasi mahasiswa di lingkungan FIPP.</h2>
-            <p></p>
+            <h2>Organisasi mahasiswa di FIPP</h2>
             <Link href="/ormawa">
-              Lihat Daftar ORMAWA <ArrowRight />
+              Lihat daftar ORMAWA <ArrowRight />
             </Link>
           </div>
           <div className="v5-logo-cloud">
@@ -331,10 +397,13 @@ export function V4About() {
   );
 }
 
+const yearOf = (item: PublicContent) =>
+  String(new Date(item.published_at ?? item.updated_at).getFullYear());
 export function V4Publications() {
   const { data, loading, error } = usePublicPortal();
   const [type, setType] = useState('Semua');
   const [unit, setUnit] = useState('Semua');
+  const [year, setYear] = useState('Semua');
   const [sort, setSort] = useState('Terbaru');
   const [query, setQuery] = useState('');
   const publications = data.contents.filter(
@@ -347,7 +416,8 @@ export function V4Publications() {
           (item) =>
             (type === 'Semua' || item.content_type === type) &&
             (unit === 'Semua' || item.unit_name === unit) &&
-            `${item.content_type} ${item.title} ${item.summary}`
+            (year === 'Semua' || yearOf(item) === year) &&
+            `${contentType(item.content_type)} ${item.title} ${item.summary}`
               .toLowerCase()
               .includes(query.toLowerCase()),
         )
@@ -360,20 +430,20 @@ export function V4Publications() {
               : new Date(b.published_at ?? b.updated_at).getTime() -
                 new Date(a.published_at ?? a.updated_at).getTime(),
         ),
-    [publications, type, unit, sort, query],
+    [publications, type, unit, year, sort, query],
   );
   return (
     <PublicFrame>
       <section
         className="v4-publication-hero"
-        style={{ '--campus': `url(${campusHero})` } as React.CSSProperties}
+        style={{ '--campus': `url(${teamPhotoCrop})` } as React.CSSProperties}
       >
+        <RouteLine />
         <div className="v5-shell">
-          <small>Beranda › Publikasi</small>
-          <h1>Publikasi, Kajian & Media</h1>
+          <small>Publikasi</small>
+          <h1>Semua publikasi</h1>
           <p>
-            Akses informasi resmi, hasil kajian, laporan, data, dan dokumentasi
-            DPM FIPP UNIMA.
+            Berita, kajian, laporan DPM, dan arsip ORMAWA dalam satu daftar.
           </p>
         </div>
       </section>
@@ -383,88 +453,85 @@ export function V4Publications() {
         </p>
       )}
       <section className="v5-shell">
-        <div className="v4-pub-filters">
-          <label>
-            <span>Jenis Konten</span>
-            <select
-              value={type}
-              onChange={(event) => setType(event.target.value)}
-            >
-              <option>Semua</option>
-              {[
-                ...new Set(
-                  publications.map((item) => item.content_type).filter(Boolean),
-                ),
-              ].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Kategori</span>
-            <select
-              value={type}
-              onChange={(event) => setType(event.target.value)}
-            >
-              <option value="Semua">Semua Kategori</option>
-              {[
-                ...new Set(
-                  publications.map((item) => item.content_type).filter(Boolean),
-                ),
-              ].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Unit</span>
-            <select
-              value={unit}
-              onChange={(event) => setUnit(event.target.value)}
-            >
-              <option>Semua Unit</option>
-              {[
-                ...new Set(
-                  publications.map((item) => item.unit_name).filter(Boolean),
-                ),
-              ].map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-          </label>
-          <label>
-            <span>Periode</span>
-            <select value={data.period.id ?? ''} disabled>
-              <option value={data.period.id ?? ''}>
-                {data.period.name ?? 'Belum ada periode'}
-              </option>
-            </select>
-          </label>
-          <label>
-            <span>Sortir</span>
-            <select
-              value={sort}
-              onChange={(event) => setSort(event.target.value)}
-            >
-              <option>Terbaru</option>
-              <option>Terlama</option>
-              <option>A–Z</option>
-            </select>
-          </label>
-          <label>
-            <span>Pencarian</span>
-            <input
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Cari publikasi..."
-            />
-          </label>
-        </div>
+        {publications.length > 0 && (
+          <div className="v4-pub-filters">
+            <label>
+              <span>Jenis</span>
+              <select
+                value={type}
+                onChange={(event) => setType(event.target.value)}
+              >
+                <option value="Semua">Semua jenis</option>
+                {[
+                  ...new Set(
+                    publications
+                      .map((item) => item.content_type)
+                      .filter(Boolean),
+                  ),
+                ].map((item) => (
+                  <option key={item} value={item}>
+                    {contentType(item)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Unit</span>
+              <select
+                value={unit}
+                onChange={(event) => setUnit(event.target.value)}
+              >
+                <option value="Semua">Semua unit</option>
+                {[
+                  ...new Set(
+                    publications.map((item) => item.unit_name).filter(Boolean),
+                  ),
+                ].map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+            </label>
+            <label>
+              <span>Tahun</span>
+              <select
+                value={year}
+                onChange={(event) => setYear(event.target.value)}
+              >
+                <option value="Semua">Semua tahun</option>
+                {[...new Set(publications.map(yearOf))]
+                  .sort()
+                  .reverse()
+                  .map((item) => (
+                    <option key={item}>{item}</option>
+                  ))}
+              </select>
+            </label>
+            <label>
+              <span>Urutkan</span>
+              <select
+                value={sort}
+                onChange={(event) => setSort(event.target.value)}
+              >
+                <option>Terbaru</option>
+                <option>Terlama</option>
+                <option>A–Z</option>
+              </select>
+            </label>
+            <label>
+              <span>Pencarian</span>
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Cari publikasi..."
+              />
+            </label>
+          </div>
+        )}
         <div className="v4-pub-grid">
           {filtered.map((p) => (
             <article key={p.id}>
               <div style={{ backgroundImage: `url(${publicAssetUrl(p)})` }}>
-                <span>{p.content_type?.toUpperCase()}</span>
+                <span>{contentType(p.content_type)}</span>
               </div>
               <small>{formatPublicDate(p.published_at ?? p.updated_at)}</small>
               <h2>{p.title}</h2>
@@ -474,9 +541,11 @@ export function V4Publications() {
               </Link>
             </article>
           ))}
-          {!filtered.length && (
+          {!loading && !error && !filtered.length && (
             <p className="v5-filter-empty">
-              Tidak ada publikasi yang sesuai dengan filter.
+              {publications.length
+                ? 'Tidak ada publikasi yang cocok.'
+                : 'Belum ada publikasi yang diterbitkan.'}
             </p>
           )}
         </div>
@@ -497,11 +566,11 @@ export function V4PublicationDetail({ slug }: { slug: string }) {
           <div
             className="v4-article-image"
             style={{
-              backgroundImage: `url(${article ? publicAssetUrl(article) : campusHero})`,
+              backgroundImage: `url(${article ? publicAssetUrl(article) : teamPhotoCrop})`,
             }}
           />
           <span className="v4-tag">
-            {article?.content_type?.toUpperCase() ?? 'BERITA'}
+            {contentType(article?.content_type, 'Berita')}
           </span>
           <h1>
             {article?.title ??
@@ -515,11 +584,7 @@ export function V4PublicationDetail({ slug }: { slug: string }) {
             !(article.body as { blocks?: { text?: string }[] })?.blocks?.some(
               (b) => b.text?.trim(),
             )) && (
-            <p>
-              {article?.summary ||
-                error ||
-                'Konten ini belum tersedia pada database.'}
-            </p>
+            <p>{article?.summary || error || 'Tulisan ini tidak ditemukan.'}</p>
           )}
           {article && (
             <>
@@ -538,7 +603,7 @@ export function V4PublicationDetail({ slug }: { slug: string }) {
           )}
         </article>
         <aside>
-          <h3>Berita Terkait</h3>
+          <h3>Berita terkait</h3>
           {related.map((x) => (
             <Link href={`/berita/${x.slug}`} key={x.slug}>
               <span style={{ backgroundImage: `url(${publicAssetUrl(x)})` }} />
@@ -550,32 +615,42 @@ export function V4PublicationDetail({ slug }: { slug: string }) {
     </PublicFrame>
   );
 }
-export function V4Ddas() {
+export function V4Ddas({ emailUpdates }: { emailUpdates: boolean }) {
+  const { data } = usePublicPortal();
   return (
     <PublicFrame>
       <section className="v5-ddas-intro">
+        <RouteLine />
         <div className="v5-shell">
           <span>D-DAS</span>
-          <h1>Data, Dialog, Aspirasi, Solusi.</h1>
+          <h1>Data, Dialog, Aspirasi, Solusi</h1>
           <p>
-            Kirim aspirasi dengan aman, simpan nomor tiket, lihat daftar
-            pengiriman dalam sesi Anda, dan ikuti pembaruan yang sudah
-            disanitasi.
+            Kirim keluhan atau usulan ke DPM, lalu ikuti perkembangannya dengan
+            nomor tiket dan kode pelacakan.
           </p>
+          <nav className="r-jump" aria-label="Pilih layanan aspirasi">
+            <a href="#kirim-aspirasi">
+              <Send /> Kirim aspirasi
+            </a>
+            <a href="#lacak-aspirasi">
+              <Search /> Lacak aspirasi
+            </a>
+          </nav>
           <div>
             <b>
-              <ShieldCheck /> Aman & Rahasia
+              <ShieldCheck /> Isi terenkripsi
             </b>
             <b>
-              <Check /> Transparan
+              <Check /> Boleh tanpa nama
             </b>
             <b>
-              <Megaphone /> Responsif
+              <Megaphone /> Ada kabar perkembangan
             </b>
           </div>
         </div>
       </section>
-      <DdasWorkspace />
+      <DdasWorkspace emailUpdates={emailUpdates} />
+      <DdasOutcomes items={data.outcomes} />
     </PublicFrame>
   );
 }

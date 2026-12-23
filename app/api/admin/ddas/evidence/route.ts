@@ -1,7 +1,42 @@
 import { z } from 'zod';
+import { decrypt } from '@/lib/security/crypto';
 import { verifyAdminSession } from '@/lib/supabase/auth';
 import { supabaseConfig, supabaseRpc } from '@/lib/supabase/rest';
-import { decrypt } from '@/lib/security/crypto';
+
+type StoredFile = {
+  id: string;
+  path: string;
+  name: string;
+  type: string;
+  size: number;
+  by?: string | null;
+};
+type Evidence = {
+  bodyCiphertext: string;
+  contactCiphertext?: string | null;
+  files: StoredFile[];
+  staffFiles?: StoredFile[];
+  replies?: Array<{ id: string; body: string; createdAt: string }>;
+  notes?: Array<{
+    id: string;
+    body: string;
+    by?: string | null;
+    ormawa?: string | null;
+    createdAt: string;
+  }>;
+};
+
+const open = (value: string) =>
+  decrypt(value, process.env.ENCRYPTION_KEY_CURRENT ?? '');
+
+/** Notes written before they were encrypted are shown as they were stored. */
+async function readNote(value: string) {
+  if (!value.startsWith('v1.')) return value;
+  return open(value).catch(
+    () => 'Tulisan ini tidak bisa dibuka dengan kunci yang sekarang.',
+  );
+}
+
 export async function GET(request: Request) {
   try {
     const session = await verifyAdminSession();
@@ -10,60 +45,61 @@ export async function GET(request: Request) {
       .string()
       .uuid()
       .parse(new URL(request.url).searchParams.get('caseId'));
-    const data = await supabaseRpc<{
-      bodyCiphertext: string;
-      files: {
-        id: string;
-        path: string;
-        name: string;
-        type: string;
-        size: number;
-      }[];
-    }>(
+    const data = await supabaseRpc<Evidence>(
       'admin_ddas_evidence',
       { p_case: caseId },
       { accessToken: session.token, noStore: true },
     );
     const { url, anon } = supabaseConfig();
-    const files = await Promise.all(
-      data.files.map(async (f) => {
-        const r = await fetch(
-          `${url}/storage/v1/object/sign/ddas-evidence/${f.path}`,
-          {
-            method: 'POST',
-            headers: {
-              apikey: anon,
-              Authorization: `Bearer ${session.token}`,
-              'Content-Type': 'application/json',
+    const sign = (bucket: string, items: StoredFile[]) =>
+      Promise.all(
+        items.map(async ({ path, ...file }) => {
+          const response = await fetch(
+            `${url}/storage/v1/object/sign/${bucket}/${path}`,
+            {
+              method: 'POST',
+              headers: {
+                apikey: anon,
+                Authorization: `Bearer ${session.token}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({ expiresIn: 900 }),
+              cache: 'no-store',
             },
-            body: JSON.stringify({ expiresIn: 120 }),
-            cache: 'no-store',
-          },
-        );
-        const p = (await r.json()) as { signedURL?: string };
-        return {
-          id: f.id,
-          name: f.name,
-          type: f.type,
-          size: f.size,
-          url:
-            r.ok && p.signedURL
-              ? `${url}/storage/v1${p.signedURL}&download=${encodeURIComponent(f.name)}`
-              : '',
-        };
-      }),
-    );
-    let legacyCount = 0;
-    let body = '';
-    try {
-      const payload = JSON.parse(
-        await decrypt(
-          data.bodyCiphertext,
-          process.env.ENCRYPTION_KEY_CURRENT ?? '',
-        ),
+          );
+          const signed = (await response.json()) as { signedURL?: string };
+          return {
+            ...file,
+            url:
+              response.ok && signed.signedURL
+                ? `${url}/storage/v1${signed.signedURL}&download=${encodeURIComponent(file.name)}`
+                : '',
+          };
+        }),
       );
-      legacyCount = payload.attachments?.length ?? 0;
+    const readable = <T extends { body: string }>(items: T[] = []) =>
+      Promise.all(
+        items.map(async (item) => ({
+          ...item,
+          body: await readNote(item.body),
+        })),
+      );
+    const [files, staffFiles, notes, replies] = await Promise.all([
+      sign('ddas-evidence', data.files),
+      sign('private-media', data.staffFiles ?? []),
+      readable(data.notes),
+      readable(data.replies),
+    ]);
+    let promised = 0;
+    let body = '';
+    let contact: { email?: string | null; whatsapp?: string | null } | null =
+      null;
+    try {
+      const payload = JSON.parse(await open(data.bodyCiphertext));
+      promised = payload.attachments?.length ?? 0;
       body = payload.body ?? '';
+      if (data.contactCiphertext)
+        contact = JSON.parse(await open(data.contactCiphertext));
     } catch {
       /* Old encryption key may not be configured on this host. */
     }
@@ -71,8 +107,12 @@ export async function GET(request: Request) {
       {
         ok: true,
         files,
+        staffFiles,
+        notes,
+        replies,
         body,
-        legacyMissing: Math.max(0, legacyCount - files.length),
+        contact,
+        legacyMissing: Math.max(0, promised - files.length),
       },
       { headers: { 'Cache-Control': 'private, no-store' } },
     );
@@ -81,7 +121,7 @@ export async function GET(request: Request) {
       {
         ok: false,
         message:
-          'Lampiran tidak tersedia atau akun tidak memiliki akses kasus ini.',
+          'Isi aspirasi belum bisa dibuka. Muat ulang halaman, atau minta akses ke DPM.',
       },
       { status: 403 },
     );

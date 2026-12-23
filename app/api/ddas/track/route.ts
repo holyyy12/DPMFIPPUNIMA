@@ -1,6 +1,7 @@
 import { ddasTrackingSchema } from '@/lib/contracts/ddas';
-import { hmac } from '@/lib/security/crypto';
-import { supabaseRpc } from '@/lib/supabase/rest';
+import { decrypt, hmac } from '@/lib/security/crypto';
+import { limitMessage, withinLimit } from '@/lib/security/request-limit';
+import { visitorRpc } from '@/lib/supabase/rest';
 
 const headers = {
   'Cache-Control': 'private, no-store',
@@ -11,24 +12,28 @@ export async function POST(request: Request) {
   const requestId = crypto.randomUUID();
   try {
     const input = ddasTrackingSchema.parse(await request.json());
+    if (!(await withinLimit(request, 'track')))
+      return Response.json(
+        { ok: false, message: limitMessage('track'), requestId },
+        { status: 429, headers },
+      );
     const pepper = process.env.DDAS_SECRET_PEPPER;
     if (!pepper || pepper.includes('SET_IN_'))
       throw new Error('BACKEND_NOT_CONFIGURED');
     const secretHash = await hmac(input.secret, pepper);
-    const rows = await supabaseRpc<
-      Array<{
-        status: string;
-        submitted_at: string;
-        state: string;
-        safe_message: string;
-        occurred_at: string;
-      }>
-    >(
-      'track_ddas',
-      { p_ticket: input.ticket, p_secret_hash: secretHash },
-      { noStore: true },
-    );
-    if (!rows.length)
+    const found = await visitorRpc<{
+      status: string;
+      submittedAt: string;
+      timeline: Array<{ state: string; message: string; occurredAt: string }>;
+      replies: Array<{ body: string; createdAt: string }>;
+      canReply: boolean;
+      canRate: boolean;
+      rating: string | null;
+    } | null>('track_ddas_case', {
+      p_ticket: input.ticket,
+      p_secret_hash: secretHash,
+    });
+    if (!found)
       return Response.json(
         {
           ok: false,
@@ -43,16 +48,17 @@ export async function POST(request: Request) {
       {
         ok: true,
         data: {
+          ...found,
           ticket: input.ticket,
-          status: rows[0].status,
-          submittedAt: rows[0].submitted_at,
-          timeline: rows
-            .filter((row) => row.state)
-            .map((row) => ({
-              state: row.state,
-              message: row.safe_message,
-              occurredAt: row.occurred_at,
+          replies: await Promise.all(
+            found.replies.map(async (reply) => ({
+              createdAt: reply.createdAt,
+              body: await decrypt(
+                reply.body,
+                process.env.ENCRYPTION_KEY_CURRENT ?? '',
+              ).catch(() => 'Balasan ini tidak bisa ditampilkan.'),
             })),
+          ),
         },
         requestId,
       },
@@ -67,7 +73,7 @@ export async function POST(request: Request) {
         ok: false,
         code: unavailable ? 'SERVICE_UNAVAILABLE' : 'NOT_VERIFIED',
         message: unavailable
-          ? 'Pelacakan belum diaktifkan pada backend greenfield baru.'
+          ? 'Pelacakan sedang tidak tersedia. Coba lagi nanti.'
           : 'Kode tidak dapat diverifikasi. Periksa kembali nomor tiket dan kode pelacakan.',
         requestId,
       },

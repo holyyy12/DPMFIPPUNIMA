@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 const source = await readFile(
-  new URL('../../supabase/functions/create-admin/index.ts', import.meta.url),
+  new URL('../../supabase/functions/confirm-admin/index.ts', import.meta.url),
   'utf8',
 );
 const compiled = ts.transpileModule(source, {
@@ -21,7 +21,12 @@ async function execute(responses) {
     exports: {},
     Response,
     fetch: async (url, options) => {
-      calls.push({ url, body: JSON.parse(options.body) });
+      calls.push({
+        url,
+        method: options.method,
+        authorization: options.headers.Authorization,
+        body: JSON.parse(options.body),
+      });
       const response = responses.shift();
       return new Response(JSON.stringify(response.body), {
         status: response.status ?? 200,
@@ -46,47 +51,70 @@ async function execute(responses) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        email: 'user@example.com',
-        displayName: 'Pengguna uji',
+        id: 'registration',
         roleKey: 'ormawa',
         unitId: '',
         ormawaUnitId: '11111111-1111-4111-8111-111111111111',
-        password: 'Aa1!random-test-password',
       }),
     }),
   );
   return { calls, response };
 }
-test('direct account creation checks authorization before Auth and never calls SMTP', async () => {
+const prepared = {
+  body: {
+    ok: true,
+    id: 'reservation',
+    email: 'user@example.com',
+    name: 'Pengguna uji',
+  },
+};
+test('a confirmed registration becomes an account with the chosen password hash', async () => {
   const { calls, response } = await execute([
-    { body: { ok: true, id: 'reservation' } },
+    prepared,
+    { body: '$2a$10$hash' },
     { body: { id: 'new-user' } },
     { body: null },
   ]);
+  const text = await response.text();
   assert.equal(response.status, 200);
-  assert.match(calls[0].url, /prepare_admin_account$/);
-  assert.equal(
-    calls[0].body.p_ormawa_unit,
-    '11111111-1111-4111-8111-111111111111',
-  );
+  assert.match(calls[0].url, /confirm_admin_registration$/);
+  assert.equal(calls[0].authorization, 'Bearer test-session');
   assert.equal(calls[0].body.p_unit, null);
-  assert.match(calls[1].url, /auth\/v1\/admin\/users$/);
-  assert.equal(calls[1].body.email_confirm, true);
-  assert.equal(calls[1].body.password, 'Aa1!random-test-password');
-  assert.ok(calls.every((call) => !call.url.includes('/invite?')));
-  assert.ok(!JSON.stringify(calls[0].body).includes('password'));
-  assert.ok(!JSON.stringify(calls[2].body).includes('password'));
-  assert.ok(!(await response.text()).includes('random-test-password'));
+  assert.match(calls[2].url, /auth\/v1\/admin\/users$/);
+  assert.deepEqual(calls[2].body, {
+    email: 'user@example.com',
+    password_hash: '$2a$10$hash',
+    email_confirm: true,
+    user_metadata: { display_name: 'Pengguna uji' },
+  });
+  assert.deepEqual(calls[3].body, {
+    p_id: 'registration',
+    p_invite: 'reservation',
+    p_user: 'new-user',
+  });
+  assert.ok(!text.includes('$2a$'));
 });
-test('unauthorized caller cannot create an Auth account', async () => {
-  const { calls, response } = await execute([{ status: 403, body: {} }]);
+test('a caller without Super Admin rights reaches nothing else', async () => {
+  const { calls, response } = await execute([{ status: 400, body: {} }]);
   assert.equal(response.status, 403);
   assert.equal(calls.length, 1);
 });
-test('duplicate account reservation does not overwrite an existing account', async () => {
+test('an address that already has an account is left alone', async () => {
   const { calls, response } = await execute([
     { body: { ok: false, code: 'email_exists' } },
   ]);
   assert.equal(response.status, 400);
   assert.equal(calls.length, 1);
+});
+test('an account without its role is removed again', async () => {
+  const { calls, response } = await execute([
+    prepared,
+    { body: '$2a$10$hash' },
+    { body: { id: 'new-user' } },
+    { status: 500, body: {} },
+    { body: {} },
+  ]);
+  assert.equal(response.status, 502);
+  assert.equal(calls[4].method, 'DELETE');
+  assert.match(calls[4].url, /admin\/users\/new-user$/);
 });

@@ -5,7 +5,7 @@ import { DdasForm } from './ddas-form';
 import { TrackingForm } from './tracking-form';
 
 type Receipt = { ticket: string; secret: string };
-export function DdasWorkspace() {
+export function DdasWorkspace({ emailUpdates }: { emailUpdates: boolean }) {
   const [receipts, setReceipts] = useState<Receipt[]>([]);
   useEffect(() => {
     const listener = (event: Event) =>
@@ -20,41 +20,36 @@ export function DdasWorkspace() {
   }, []);
   return (
     <section className="v5-shell v5-ddas-workspace">
-      <article className="v5-ddas-step">
+      <article className="v5-ddas-step" id="kirim-aspirasi">
         <header>
-          <span>01</span>
           <div>
-            <h2>Kirim Aspirasi</h2>
+            <h2>Kirim aspirasi</h2>
             <p>
-              Isi aspirasi, pilih tingkat kerahasiaan, dan tambahkan lampiran
-              bila diperlukan.
+              Ceritakan keluhan, usulan, atau masalah Anda. Boleh tanpa nama.
             </p>
           </div>
         </header>
-        <DdasForm />
+        <DdasForm emailUpdates={emailUpdates} />
       </article>
       <div className="v5-ddas-side">
-        <article className="v5-ddas-step">
-          <header>
-            <span>02</span>
-            <div>
-              <h2>Daftar Aspirasi Anda</h2>
-              <p>
-                Daftar ini hanya muncul selama sesi perangkat ini dan tidak
-                dipublikasikan.
-              </p>
-            </div>
-          </header>
-          {receipts.length ? (
+        {receipts.length > 0 && (
+          <article className="v5-ddas-step">
+            <header>
+              <div>
+                <h2>Baru Anda kirim</h2>
+                <p>Daftar ini hilang saat halaman ditutup.</p>
+              </div>
+            </header>
             <div className="v5-ticket-list">
               {receipts.map((x) => (
                 <div key={x.ticket}>
                   <ClipboardList />
                   <span>
                     <b>{x.ticket}</b>
-                    <small>Baru dikirim · Menunggu peninjauan</small>
+                    <small>Diterima, menunggu ditinjau</small>
                   </span>
                   <button
+                    type="button"
                     onClick={() => {
                       window.dispatchEvent(
                         new CustomEvent('ddas:track', { detail: x }),
@@ -64,30 +59,18 @@ export function DdasWorkspace() {
                         ?.scrollIntoView({ behavior: 'smooth' });
                     }}
                   >
-                    Lacak Cepat <ArrowRight />
+                    Lacak <ArrowRight />
                   </button>
                 </div>
               ))}
             </div>
-          ) : (
-            <div className="v5-empty">
-              <ClipboardList />
-              <b>Belum ada aspirasi dalam sesi ini</b>
-              <p>
-                Setelah pengiriman berhasil, nomor tiket akan muncul di sini.
-              </p>
-            </div>
-          )}
-        </article>
+          </article>
+        )}
         <article className="v5-ddas-step" id="lacak-aspirasi">
           <header>
-            <span>03</span>
             <div>
-              <h2>Lacak Aspirasi</h2>
-              <p>
-                Gunakan nomor tiket dan kode pelacakan privat dari bukti
-                pengiriman.
-              </p>
+              <h2>Lacak aspirasi</h2>
+              <p>Sudah pernah mengirim? Lihat perkembangannya di sini.</p>
             </div>
           </header>
           <TrackingForm />

@@ -11,6 +11,7 @@ export function PublicSurveys() {
   const [surveys, setSurveys] = useState<Survey[]>([]);
   const [message, setMessage] = useState('Memuat survei…');
   const [busy, setBusy] = useState('');
+  const [answers, setAnswers] = useState<Record<string, string>>({});
   async function load() {
     const r = await fetch('/api/surveys', { cache: 'no-store' });
     const p = (await r.json()) as {
@@ -28,9 +29,11 @@ export function PublicSurveys() {
   }, []);
   return (
     <>
-      <p className="survey-feedback" role="status">
-        {message}
-      </p>
+      {message && (
+        <p className="survey-feedback" role="status">
+          {message}
+        </p>
+      )}
       <div className="v5-survey-grid">
         {surveys.map((s) => (
           <article key={s.id}>
@@ -55,38 +58,54 @@ export function PublicSurveys() {
                     ok: boolean;
                     message: string;
                   };
-                  setMessage(p.message);
+                  setAnswers((all) => ({ ...all, [s.id]: p.message }));
                   if (p.ok) await load();
                 } catch {
-                  setMessage('Pilihan belum tersimpan. Coba kembali.');
+                  setAnswers((all) => ({
+                    ...all,
+                    [s.id]: 'Pilihan belum tersimpan. Coba lagi.',
+                  }));
                 } finally {
                   setBusy('');
                 }
               }}
             >
-              {s.options.map((o, i) => (
-                <label className="survey-choice" key={i}>
-                  <input type="radio" name="option" value={o} required />
-                  <span>
-                    {o} · {s.results.find((r) => r.option === o)?.count ?? 0}{' '}
-                    suara
-                  </span>
-                </label>
-              ))}
+              {s.options.map((o, i) => {
+                const votes = s.results.find((r) => r.option === o)?.count ?? 0;
+                return (
+                  <label
+                    className="survey-choice m-ballot"
+                    key={i}
+                    style={
+                      {
+                        '--share': s.responses ? votes / s.responses : 0,
+                      } as React.CSSProperties
+                    }
+                  >
+                    <input type="radio" name="option" value={o} required />
+                    <span>
+                      {o} · {votes} suara
+                    </span>
+                  </label>
+                );
+              })}
               <label className="survey-choice">
                 <input type="checkbox" name="consent" required />
                 <span>
-                  Saya setuju memilih satu isu prioritas yang paling dibutuhkan.
+                  Saya setuju pilihan ini dihitung dalam hasil survei.
                 </span>
               </label>
               <button className="native-button" disabled={!!busy}>
-                {busy === s.id ? 'Menyimpan…' : 'Kirim Pilihan Isu'}
+                {busy === s.id ? 'Mengirim…' : 'Kirim pilihan'}
               </button>
+              {answers[s.id] && <p role="status">{answers[s.id]}</p>}
             </form>
           </article>
         ))}
       </div>
-      {!message && !surveys.length && <p>Belum ada survei yang dibuka.</p>}
+      {!message && !surveys.length && (
+        <p className="v5-filter-empty">Belum ada survei yang dibuka.</p>
+      )}
     </>
   );
 }

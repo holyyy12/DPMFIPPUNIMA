@@ -9,11 +9,11 @@ export default function ErrorPage({
   return (
     <main className="error-page">
       <section>
-        <span>TERJADI KENDALA</span>
-        <h1>Halaman belum dapat dimuat.</h1>
+        <span>Terjadi kendala</span>
+        <h1>Halaman gagal dimuat</h1>
         <p>
-          Input Anda tidak akan dikirim ulang otomatis. Coba sekali lagi atau
-          kembali ke beranda.
+          Yang sudah Anda isi tidak dikirim ulang. Coba lagi atau kembali ke
+          beranda.
         </p>
         <div>
           <button className="native-button" onClick={reset}>

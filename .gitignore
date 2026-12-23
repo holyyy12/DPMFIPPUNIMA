@@ -38,6 +38,7 @@ tsconfig.tsbuildinfo
 /dist/
 /.wrangler/
 /outputs/
+/public/pdfjs/
 /work/
 
 /supabase/.temp/

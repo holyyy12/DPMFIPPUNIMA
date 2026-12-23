@@ -1,10 +1,13 @@
 'use client';
+import Link from 'next/link';
 import { useState } from 'react';
-import { KeyRound, ShieldCheck } from 'lucide-react';
+import { GoogleButton } from './google-button';
+import { Eye, EyeOff, KeyRound, ShieldCheck } from 'lucide-react';
 
-export function AdminLoginForm() {
+export function AdminLoginForm({ google }: { google: boolean }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState('');
+  const [visible, setVisible] = useState(false);
   return (
     <form
       className="admin-auth-card"
@@ -30,7 +33,13 @@ export function AdminLoginForm() {
             throw new Error(result.message ?? 'Login gagal.');
           window.location.assign('/admin/dashboard');
         } catch (reason) {
-          setError(reason instanceof Error ? reason.message : 'Login gagal.');
+          setError(
+            reason instanceof TypeError || reason instanceof SyntaxError
+              ? 'Koneksi ke layanan terputus. Coba lagi sebentar lagi.'
+              : reason instanceof Error
+                ? reason.message
+                : 'Belum berhasil masuk. Coba lagi.',
+          );
         } finally {
           setPending(false);
         }
@@ -39,15 +48,18 @@ export function AdminLoginForm() {
       <span className="admin-auth-icon">
         <ShieldCheck />
       </span>
-      <p className="form-eyebrow">AKSES TERBATAS</p>
       <h1>Masuk ke portal admin</h1>
-      <p>
-        Masukkan email dan kata sandi akun Anda untuk masuk ke portal admin.
-      </p>
+      <p>Gunakan email dan kata sandi akun pengurus Anda.</p>
       {error && (
         <div role="alert" className="form-error-summary">
           {error}
         </div>
+      )}
+      {google && (
+        <>
+          <GoogleButton back="/admin/dashboard" />
+          <span className="r-or">atau pakai email</span>
+        </>
       )}
       <label htmlFor="admin-email">Email</label>
       <input
@@ -58,20 +70,34 @@ export function AdminLoginForm() {
         required
       />
       <label htmlFor="admin-password">Kata sandi</label>
-      <input
-        id="admin-password"
-        name="password"
-        type="password"
-        autoComplete="current-password"
-        minLength={8}
-        required
-      />
+      <div className="r-secret">
+        <input
+          id="admin-password"
+          name="password"
+          type={visible ? 'text' : 'password'}
+          autoComplete="current-password"
+          minLength={8}
+          required
+        />
+        <button
+          type="button"
+          aria-label={
+            visible ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'
+          }
+          aria-pressed={visible}
+          onClick={() => setVisible((value) => !value)}
+        >
+          {visible ? <EyeOff /> : <Eye />}
+        </button>
+      </div>
       <button className="native-button" type="submit" disabled={pending}>
         <KeyRound />
-        {pending ? 'Memeriksa…' : 'Lanjutkan dengan aman'}
+        {pending ? 'Memeriksa…' : 'Masuk'}
       </button>
+      <Link href="/lupa-sandi">Lupa kata sandi</Link>
+      <Link href="/daftar-akun">Daftar akun pengurus</Link>
       <small>
-        Akses fitur mengikuti permission yang diberikan oleh Super Admin.
+        Baru mendaftar? Akun bisa dipakai setelah dikonfirmasi Super Admin.
       </small>
     </form>
   );

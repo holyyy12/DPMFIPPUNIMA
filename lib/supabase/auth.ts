@@ -20,7 +20,8 @@ function decodePayload(token: string) {
   }
 }
 
-export async function verifyAdminSession() {
+/** Anyone who is signed in, student or admin. It grants nothing by itself. */
+export async function verifySession() {
   const jar = await cookies();
   let token = jar.get(ACCESS_COOKIE)?.value;
   const refreshToken = jar.get(REFRESH_COOKIE)?.value;
@@ -58,7 +59,6 @@ export async function verifyAdminSession() {
   }
   if (!token || !response?.ok) return null;
   const user = (await response.json()) as AuthUser;
-  if (!(await isActiveAdminSession(token))) return null;
   const payload = decodePayload(token);
   return {
     token,
@@ -66,6 +66,14 @@ export async function verifyAdminSession() {
     aal: payload.aal ?? 'aal1',
     expiresAt: payload.exp ?? 0,
   };
+}
+
+/** Someone signed in who also holds an active admin role. */
+export async function verifyAdminSession() {
+  const session = await verifySession();
+  return session && (await isActiveAdminSession(session.token))
+    ? session
+    : null;
 }
 
 // Supabase verifies authentication. Database roles, not user metadata,
@@ -91,3 +99,28 @@ export const refreshCookieOptions = {
   ...authCookieOptions,
   maxAge: 60 * 60 * 24 * 30,
 };
+
+type Tokens = { access_token: string; refresh_token: string };
+export async function startSession(tokens: Tokens) {
+  const jar = await cookies();
+  jar.set(ACCESS_COOKIE, tokens.access_token, authCookieOptions);
+  jar.set(REFRESH_COOKIE, tokens.refresh_token, refreshCookieOptions);
+}
+
+/** Calls Supabase Auth as the visitor, or as the owner of the given token. */
+export function authRequest(
+  path: string,
+  init: RequestInit = {},
+  token?: string,
+) {
+  const { url, anon } = supabaseConfig();
+  return fetch(`${url}/auth/v1/${path}`, {
+    ...init,
+    headers: {
+      apikey: anon,
+      'Content-Type': 'application/json',
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
+    cache: 'no-store',
+  });
+}

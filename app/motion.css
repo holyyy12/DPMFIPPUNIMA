@@ -1,0 +1,1236 @@
+/* Motion layer for the public portal. Entrances triggered by scroll live in
+   components/motion.tsx; this file holds load, hover and scroll-linked motion. */
+:root {
+  --m-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+.m-count {
+  font-variant-numeric: tabular-nums;
+}
+.m-word {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
+  vertical-align: top;
+}
+.m-word > span {
+  display: inline-block;
+}
+
+/* The campus photo gets its own layer so it can move behind the copy. */
+.v5-home-hero,
+.v5-about-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: #06231b;
+}
+.v5-home-hero::before,
+.v5-about-hero::before,
+.v5-home-hero::after,
+.v5-about-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.v5-home-hero::before,
+.v5-about-hero::before {
+  background: var(--campus) center / cover no-repeat;
+}
+/* Aspiration journey */
+.m-journey {
+  --p: 1;
+  margin-top: 0;
+  background: #06231b;
+  color: #fff;
+}
+.m-journey-stage {
+  padding-block: 72px;
+}
+.m-journey header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+}
+.m-journey h2 {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: clamp(30px, 4vw, 56px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.m-journey-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid #ffffff59;
+  border-radius: 10px;
+  font-weight: 700;
+}
+.m-journey-actions a svg {
+  width: 17px;
+}
+.m-route {
+  position: relative;
+}
+.m-route > svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.m-route path {
+  fill: none;
+  stroke-linecap: round;
+}
+.m-route-base {
+  stroke: #ffffff2e;
+  stroke-width: 2;
+  stroke-dasharray: 2 10;
+}
+.m-route-line {
+  stroke: #e4ae43;
+  stroke-width: 4;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--p));
+}
+.m-route > svg > circle {
+  fill: #06231b;
+  stroke: #ffffff70;
+  stroke-width: 2.5;
+}
+.m-route > svg > circle.on {
+  fill: #e4ae43;
+  stroke: #e4ae43;
+}
+.m-plane-disc {
+  fill: #fff;
+}
+.m-route g svg {
+  color: #004b37;
+}
+.m-route g svg path {
+  stroke-linejoin: round;
+}
+.m-route ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.m-route li {
+  opacity: 0.38;
+}
+.m-route li.on {
+  opacity: 1;
+}
+.m-route h3 {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+}
+.m-route li p {
+  margin: 6px 0 0;
+  color: #c9ddd5;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.m-route li .m-stage-count {
+  color: #fff;
+}
+.m-stage-count b {
+  color: #f0c368;
+  font-size: 20px;
+}
+@media (min-width: 901px) {
+  .m-route {
+    width: min(100%, 150vh);
+    margin: clamp(48px, 8vh, 80px) 0 0 -22px;
+  }
+  .m-route li {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: 21%;
+    padding-top: 36px;
+  }
+  .m-route li:nth-child(even) {
+    top: auto;
+    bottom: calc(100% - var(--y));
+    padding: 0 0 36px;
+  }
+}
+@media (max-width: 900px) {
+  .m-journey-stage {
+    padding-block: 52px;
+  }
+  .m-route > svg {
+    display: none;
+  }
+  .m-route ol {
+    position: relative;
+    margin-top: 36px;
+  }
+  .m-route ol::before,
+  .m-route ol::after {
+    content: '';
+    position: absolute;
+    left: 8px;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    border-radius: 9px;
+    background: #ffffff2e;
+  }
+  .m-route ol::after {
+    background: #e4ae43;
+    transform: scaleY(var(--p));
+    transform-origin: top;
+  }
+  .m-route li {
+    position: relative;
+    padding: 0 0 36px 40px;
+  }
+  .m-route li:last-child {
+    padding-bottom: 0;
+  }
+  .m-route li::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 5px;
+    width: 19px;
+    height: 19px;
+    border: 3px solid #7f9e93;
+    border-radius: 50%;
+    background: #06231b;
+  }
+  .m-route li.on::before {
+    border-color: #e4ae43;
+    background: #e4ae43;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Load: photo settles, headline rises, copy and actions follow. */
+  @keyframes m-settle {
+    from {
+      scale: 1.16;
+    }
+    to {
+      scale: 1.04;
+    }
+  }
+  @keyframes m-drift {
+    to {
+      translate: 0 14%;
+    }
+  }
+  @keyframes m-word {
+    from {
+      transform: translateY(110%);
+    }
+  }
+  @keyframes m-rise {
+    from {
+      opacity: 0;
+      transform: translateY(24px);
+    }
+  }
+  @keyframes m-underline {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  .v5-home-hero::before,
+  .v5-about-hero::before {
+    scale: 1.04;
+    transform-origin: 60% 100%;
+    animation: m-settle 2.2s var(--m-ease) backwards;
+  }
+  @supports (animation-timeline: scroll()) {
+    .v5-home-hero::before,
+    .v5-about-hero::before {
+      animation:
+        m-settle 2.2s var(--m-ease) backwards,
+        m-drift linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        0 640px;
+    }
+  }
+  .m-word > span {
+    animation: m-word 0.95s var(--m-ease) backwards;
+    animation-delay: calc(120ms + var(--i) * 65ms);
+  }
+  .v5-hero-copy > p,
+  .v5-hero-copy > div > a,
+  .v5-about-hero .v5-shell > *,
+  .v4-publication-hero .v5-shell > *,
+  .v5-directory-hero .v5-shell > *,
+  .v5-ddas-intro .v5-shell > *,
+  .v5-ormawa-hero .v5-shell > *,
+  .v5-program-detail-hero > *,
+  .info-hero .shell > *,
+  .v4-article-layout > article > h1 {
+    animation: m-rise 0.85s var(--m-ease) backwards;
+    animation-delay: 80ms;
+  }
+  .v5-about-hero .v5-shell > :nth-child(2),
+  .v4-publication-hero .v5-shell > :nth-child(2),
+  .v5-directory-hero .v5-shell > :nth-child(2),
+  .v5-ddas-intro .v5-shell > :nth-child(2),
+  .v5-ormawa-hero .v5-shell > :nth-child(2),
+  .v5-program-detail-hero > :nth-child(2),
+  .info-hero .shell > :nth-child(2) {
+    animation-delay: 170ms;
+  }
+  .v5-about-hero .v5-shell > :nth-child(n + 3),
+  .v4-publication-hero .v5-shell > :nth-child(n + 3),
+  .v5-directory-hero .v5-shell > :nth-child(n + 3),
+  .v5-ddas-intro .v5-shell > :nth-child(n + 3),
+  .v5-program-detail-hero > :nth-child(n + 3),
+  .info-hero .shell > :nth-child(n + 3) {
+    animation-delay: 260ms;
+  }
+  .v5-hero-copy > p {
+    animation-delay: 420ms;
+  }
+  .v5-hero-copy > div > a {
+    animation-delay: 540ms;
+  }
+  .v5-hero-copy > div > a + a {
+    animation-delay: 630ms;
+  }
+
+  /* Header */
+  .v5-header {
+    transition: translate 0.45s var(--m-ease);
+  }
+  html[data-header-hidden] .v5-header:not(.menu-open) {
+    translate: 0 -101%;
+  }
+  .v5-navbar nav a.active::after {
+    transform-origin: left;
+    animation: m-underline 0.6s var(--m-ease) 0.15s backwards;
+  }
+  .v5-navbar nav a:not(.active)::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -1px;
+    height: 2px;
+    background: #006047;
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 0.35s var(--m-ease);
+  }
+  .v5-navbar nav a:not(.active):hover::after {
+    transform: scaleX(1);
+    transform-origin: left;
+  }
+  @media (max-width: 900px) {
+    .v5-navbar nav a:not(.active)::after {
+      content: none;
+    }
+    .v5-navbar nav.open {
+      animation: m-menu 0.4s var(--m-ease);
+    }
+    .v5-navbar nav.open a {
+      animation: m-rise 0.45s var(--m-ease) backwards;
+    }
+    .v5-navbar nav.open a:nth-child(n + 3) {
+      animation-delay: 50ms;
+    }
+    .v5-navbar nav.open a:nth-child(n + 6) {
+      animation-delay: 100ms;
+    }
+  }
+  @keyframes m-menu {
+    from {
+      clip-path: inset(0 0 100% 0);
+    }
+    to {
+      clip-path: inset(0 0 -30px 0);
+    }
+  }
+
+  /* Journey: pinned while the paper plane travels. */
+  .m-route li,
+  .m-route > svg > circle {
+    transition:
+      opacity 0.5s ease,
+      fill 0.3s ease,
+      stroke 0.3s ease;
+  }
+  @media (min-width: 901px) and (min-height: 620px) {
+    .m-journey {
+      height: 300vh;
+    }
+    .m-journey-stage {
+      position: sticky;
+      top: 0;
+      min-height: 100vh;
+      display: grid;
+      align-items: center;
+      padding-block: 48px;
+    }
+  }
+
+  /* Hover and press */
+  .v5-public
+    :is(.v6-cta, footer a, .v4-public-cta > a, .m-journey-actions a)
+    svg,
+  .v5-public article > a svg,
+  .v5-public article > div > a svg {
+    transition: transform 0.35s var(--m-ease);
+  }
+  .v5-public a:active {
+    scale: 0.98;
+  }
+  .m-journey-actions a {
+    transition: background 0.2s ease;
+  }
+  @media (hover: hover) {
+    .m-journey-actions a:hover {
+      background: #ffffff1a;
+    }
+    :is(
+        .v5-home-cards,
+        .v4-pub-grid,
+        .v5-program-grid,
+        .v5-study-cards,
+        .v5-ormawa-grid,
+        .v6-org-people,
+        .directory-grid
+      )
+      > article {
+      transition:
+        translate 0.45s var(--m-ease),
+        box-shadow 0.45s var(--m-ease);
+    }
+    :is(
+        .v5-home-cards,
+        .v4-pub-grid,
+        .v5-program-grid,
+        .v5-study-cards,
+        .v5-ormawa-grid,
+        .v6-org-people,
+        .directory-grid
+      )
+      > article:hover {
+      translate: 0 -6px;
+      box-shadow: 0 18px 38px rgba(8, 66, 47, 0.15);
+    }
+    .v5-logo-cloud > a {
+      transition: translate 0.35s var(--m-ease);
+    }
+    .v5-logo-cloud > a:hover {
+      translate: 0 -5px;
+    }
+  }
+}
+
+/* Admin workspace: short, quiet motion that never delays the work. */
+.v4-admin > aside > nav {
+  position: relative;
+}
+.v4-admin > aside > nav > a {
+  position: relative;
+  z-index: 1;
+}
+.v4-admin > aside > nav[data-marker]::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--marker-h);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 3px 0 #e4ae43;
+  transform: translateY(var(--marker-y));
+}
+.v4-admin > aside > nav[data-marker] > a.active {
+  background: transparent;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes m-admin-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  @keyframes m-admin-alert {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+  }
+  @keyframes m-pop {
+    from {
+      scale: 0;
+    }
+  }
+  .v4-admin-title,
+  .v4-admin-stats > article,
+  .v4-case-summary,
+  .v4-admin-content > .v4-panel,
+  .v4-admin-content > div:not(.v4-admin-stats) > .v4-panel,
+  .v9-media-grid > article,
+  .admin-auth-card {
+    animation: m-admin-in 0.42s var(--m-ease) backwards;
+  }
+  .v4-admin-stats > article:nth-child(2) {
+    animation-delay: 40ms;
+  }
+  .v4-admin-stats > article:nth-child(3) {
+    animation-delay: 80ms;
+  }
+  .v4-admin-stats > article:nth-child(4) {
+    animation-delay: 120ms;
+  }
+  .v4-admin-stats > article:nth-child(5) {
+    animation-delay: 160ms;
+  }
+  .v4-admin-stats > article:nth-child(6) {
+    animation-delay: 200ms;
+  }
+  .v4-admin-content > .v4-panel,
+  .v4-admin-content > div:not(.v4-admin-stats) > .v4-panel {
+    animation-delay: 90ms;
+  }
+  .v5-admin-message,
+  .admin-auth-card .form-error-summary {
+    animation: m-admin-alert 0.3s var(--m-ease);
+  }
+  .v4-admin nav a > i,
+  .v4-admin-top button > i {
+    animation: m-pop 0.4s var(--m-ease);
+  }
+  .r-flow i::before {
+    transition: transform 0.7s var(--m-ease);
+  }
+  .v4-admin > aside > nav[data-marker]::before {
+    transition:
+      transform 0.38s var(--m-ease),
+      height 0.38s var(--m-ease);
+  }
+  .v4-admin > aside > nav > a > svg {
+    transition: translate 0.25s var(--m-ease);
+  }
+  .v4-admin > aside > nav > a:hover > svg {
+    translate: 3px 0;
+  }
+  .v4-admin :is(button, .v4-table > a) {
+    transition:
+      background-color 0.18s ease,
+      border-color 0.18s ease,
+      scale 0.18s ease;
+  }
+  .v4-admin button:active:not(:disabled) {
+    scale: 0.97;
+  }
+  .v4-admin-backdrop {
+    animation: m-fade 0.2s ease;
+  }
+  @keyframes m-fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (hover: hover) {
+  .v4-table > a:hover {
+    background: #f1f7f4;
+  }
+}
+
+/* ------------------------------------------------------------------
+   DPM signature: one gold route and its paper plane, the shield of the
+   crest, a balance that weighs aspirations, the punched ballot and the gavel.
+   Every resting state below is the finished picture; movement is added only
+   when the visitor has not asked for less of it.
+   ------------------------------------------------------------------ */
+:is(section, .v5-public) > .m-line.m-line {
+  --route: path('M0 262C120 262 170 120 330 140S560 250 690 214 800 96 856 74');
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  right: 24px;
+  width: min(48%, 720px);
+  height: auto;
+  translate: 0 -50%;
+  overflow: visible;
+  pointer-events: none;
+}
+.m-line-path {
+  stroke: var(--r-gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1 1;
+}
+.m-line circle {
+  fill: var(--r-gold);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.m-line-plane {
+  fill: #fff;
+  offset-path: var(--route);
+  offset-distance: 100%;
+  offset-rotate: auto;
+}
+.m-line-plane path + path {
+  opacity: 0.62;
+}
+@media (max-width: 1180px) {
+  :is(section, .v5-public) > .m-line.m-line {
+    top: auto;
+    right: 12px;
+    bottom: 12px;
+    width: 340px;
+    translate: none;
+  }
+}
+@media (max-width: 700px) {
+  :is(section, .v5-public) > .m-line.m-line {
+    width: 260px;
+  }
+}
+
+/* The closing call continues the same route, in ink on gold. */
+.v4-public-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+.v5-public .v4-public-cta > .m-line.m-line {
+  top: 50%;
+  right: auto;
+  bottom: auto;
+  left: 45%;
+  width: min(35%, 520px);
+  translate: 0 -54%;
+}
+.v4-public-cta .m-line-path {
+  stroke: #10261e40;
+}
+.v4-public-cta .m-line circle {
+  fill: #b57d1c;
+}
+.v4-public-cta .m-line-plane {
+  fill: #10261e;
+}
+@media (max-width: 1180px) {
+  .v5-public .v4-public-cta > .m-line.m-line {
+    display: none;
+  }
+}
+
+/* Plane sent from a "Kirim aspirasi" link */
+.m-sky {
+  position: fixed;
+  z-index: 95;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: visible;
+  pointer-events: none;
+}
+.m-sky-trail {
+  fill: none;
+  stroke: var(--r-gold);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+.m-sky-plane {
+  fill: #fff;
+  stroke: #004b37;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+.m-sky-plane path + path {
+  fill: #cfe0d9;
+}
+
+/* Reading line at the very top of the page */
+.m-read {
+  display: none;
+}
+
+/* Balance */
+.m-weigh {
+  background: var(--r-soft);
+}
+.m-weigh > .v5-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 32px 80px;
+  align-items: center;
+  padding-block: 88px;
+}
+.m-weigh h2 {
+  margin: 0;
+  font-size: clamp(32px, 4vw, 56px);
+  line-height: 1.08;
+  letter-spacing: -0.025em;
+}
+.v5-public .m-weigh p {
+  max-width: 46ch;
+  margin: 16px 0 0;
+  color: var(--r-text);
+  font-size: 17px;
+  line-height: 1.6;
+}
+.m-weigh dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px 48px;
+  margin: 32px 0 0;
+}
+.m-weigh dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+}
+.m-weigh dt {
+  color: var(--r-text);
+  font-size: 15px;
+}
+.m-weigh dd {
+  margin: 0;
+  font-family: var(--font-display), sans-serif;
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.m-scale {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  user-select: none;
+}
+.m-scale :is(.m-scale-beam, .m-scale-pan) {
+  fill: var(--r-gold);
+}
+.m-scale-post,
+.m-scale-book {
+  fill: var(--r-green-deep);
+}
+.m-scale-page {
+  fill: var(--r-green);
+}
+.m-scale-cord {
+  fill: none;
+  stroke: #b57d1c;
+  stroke-width: 2;
+}
+.m-scale-knob,
+.m-scale-hub {
+  fill: #b57d1c;
+}
+.m-scale-hub {
+  stroke: var(--r-gold);
+  stroke-width: 5;
+}
+.m-scale-sheet rect {
+  fill: #fff;
+  stroke: #14201b38;
+  stroke-width: 1.5;
+}
+.m-scale-sheet path {
+  fill: none;
+  stroke: #14201b52;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+@media (max-width: 900px) {
+  .m-weigh > .v5-shell {
+    grid-template-columns: 1fr;
+    padding-block: 64px;
+  }
+}
+
+/* Crest: the part being read is lit, the rest steps back. */
+@property --lit-x {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+@property --lit-y {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 40%;
+}
+@property --lit-w {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 80%;
+}
+@property --lit-h {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 80%;
+}
+@property --lit-x2 {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+@media (max-width: 900px) {
+  .m-crest img + img {
+    display: none;
+  }
+}
+@media (min-width: 901px) {
+  .m-crest {
+    width: 340px;
+  }
+  .m-crest img:first-child {
+    opacity: 0.2;
+  }
+  .m-crest img + img {
+    --shape: var(--lit-w) var(--lit-h);
+    mask-image:
+      radial-gradient(
+        var(--shape) at var(--lit-x) var(--lit-y),
+        #000 62%,
+        transparent
+      ),
+      radial-gradient(
+        var(--shape) at var(--lit-x2) var(--lit-y),
+        #000 62%,
+        transparent
+      );
+  }
+  .m-crest[data-part='0'] {
+    --lit-x: 49%;
+    --lit-x2: 49%;
+    --lit-y: 24%;
+    --lit-w: 17%;
+    --lit-h: 17%;
+  }
+  .m-crest[data-part='1'] {
+    --lit-x: 62%;
+    --lit-x2: 36%;
+    --lit-y: 45%;
+    --lit-w: 15%;
+    --lit-h: 15%;
+  }
+  .m-crest[data-part='2'] {
+    --lit-x: 50%;
+    --lit-x2: 50%;
+    --lit-y: 40%;
+    --lit-w: 60%;
+    --lit-h: 60%;
+  }
+  .m-crest[data-part='3'] {
+    --lit-x: 50%;
+    --lit-x2: 50%;
+    --lit-y: 75%;
+    --lit-w: 52%;
+    --lit-h: 20%;
+  }
+}
+
+/* Ballot: the choice is punched through, the count fills the paper. */
+.m-ballot {
+  background: linear-gradient(#e4ae433d, #e4ae433d) 0 0 /
+    calc(var(--share, 0) * 100%) 100% no-repeat;
+}
+@media (forced-colors: none) {
+  .m-ballot input {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 28px;
+    margin: 0;
+    border: 2px solid #7f9e93;
+    border-radius: 6px;
+    background: #fff;
+    appearance: none;
+    cursor: pointer;
+  }
+  .m-ballot input::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    background: #14201b;
+    clip-path: polygon(
+      50% 8%,
+      60% 26%,
+      82% 14%,
+      78% 37%,
+      98% 48%,
+      77% 60%,
+      86% 84%,
+      62% 76%,
+      49% 96%,
+      40% 75%,
+      15% 85%,
+      23% 61%,
+      3% 50%,
+      24% 38%,
+      16% 15%,
+      39% 25%
+    );
+    scale: 0;
+  }
+  .m-ballot input:checked {
+    border-color: var(--r-green);
+  }
+  .m-ballot input:checked::after {
+    scale: 1;
+  }
+}
+.m-ballot:has(input:checked) {
+  border-color: var(--r-green);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The photo opens from the shield of the crest. */
+  @keyframes m-shield {
+    0% {
+      clip-path: polygon(
+        50% 38%,
+        52% 40%,
+        55% 41%,
+        55% 50%,
+        54% 55%,
+        52% 59%,
+        50% 62%,
+        48% 59%,
+        46% 55%,
+        45% 50%,
+        45% 41%,
+        48% 40%
+      );
+    }
+    48% {
+      clip-path: polygon(
+        50% 0%,
+        59% 9%,
+        69% 12%,
+        69% 46%,
+        66.5% 66%,
+        61% 84%,
+        50% 100%,
+        39% 84%,
+        33.5% 66%,
+        31% 46%,
+        31% 12%,
+        41% 9%
+      );
+    }
+    100% {
+      clip-path: polygon(
+        50% 0%,
+        75% 0%,
+        100% 0%,
+        100% 50%,
+        100% 75%,
+        100% 100%,
+        50% 100%,
+        0% 100%,
+        0% 75%,
+        0% 50%,
+        0% 0%,
+        25% 0%
+      );
+    }
+  }
+  @keyframes m-photo-in {
+    from {
+      scale: 1.14;
+    }
+  }
+  .r-team-photo {
+    overflow: clip;
+    animation: m-shield 1.5s cubic-bezier(0.7, 0, 0.2, 1) backwards;
+  }
+  .r-team-photo img {
+    transform-origin: 50% 40%;
+    animation: m-photo-in 2s var(--m-ease) backwards;
+  }
+  @keyframes m-photo-leave {
+    to {
+      translate: 0 7%;
+      opacity: 0.55;
+    }
+  }
+
+  /* Route: the line and the plane share one clock and one easing. */
+  @keyframes m-line-draw {
+    from {
+      stroke-dashoffset: 1;
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  @keyframes m-line-fly {
+    from {
+      offset-distance: 0%;
+    }
+    to {
+      offset-distance: 100%;
+    }
+  }
+  @keyframes m-line-leave {
+    to {
+      transform: translate(260px, -120px);
+    }
+  }
+  .m-line-path {
+    animation: m-line-draw 1.9s cubic-bezier(0.45, 0, 0.2, 1) 0.15s both;
+  }
+  .m-line-plane {
+    animation: m-line-fly 1.9s cubic-bezier(0.45, 0, 0.2, 1) 0.15s both;
+  }
+  .m-line circle {
+    animation: m-pop 0.5s var(--m-ease) 0.75s backwards;
+  }
+  .m-line circle + circle {
+    animation-delay: 1.25s;
+  }
+  @supports (animation-timeline: scroll()) {
+    .r-team-photo img {
+      animation:
+        m-photo-in 2s var(--m-ease) backwards,
+        m-photo-leave linear both;
+      animation-timeline: auto, scroll(root);
+      animation-range:
+        normal,
+        80px 760px;
+    }
+    /* Scrolling on sends the plane out of the picture. */
+    .m-line-exit {
+      animation: m-line-leave linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 420px;
+    }
+    .v4-public-cta .m-line-exit {
+      animation: none;
+    }
+    .v4-public-cta :is(.m-line-path, .m-line-plane, .m-line circle) {
+      animation-delay: 0s;
+      animation-timing-function: linear;
+      animation-timeline: view();
+      animation-range: entry 20% entry 160%;
+    }
+    .v4-public-cta .m-line circle {
+      animation-range: entry 72% entry 86%;
+    }
+    .v4-public-cta .m-line circle + circle {
+      animation-range: entry 126% entry 140%;
+    }
+    @keyframes m-read-bar {
+      from {
+        transform: scaleX(0);
+      }
+    }
+    .m-read {
+      position: fixed;
+      z-index: 60;
+      inset: 0 0 auto;
+      display: block;
+      height: 3px;
+      pointer-events: none;
+    }
+    .m-read::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--r-gold);
+      transform-origin: left;
+      animation: m-read-bar linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+
+  /* "Kirim" icons take off and come back around. */
+  @keyframes m-takeoff {
+    45% {
+      opacity: 1;
+      transform: translate(18px, -18px);
+    }
+    46% {
+      opacity: 0;
+      transform: translate(18px, -18px);
+    }
+    47% {
+      opacity: 0;
+      transform: translate(-16px, 16px);
+    }
+    55% {
+      opacity: 1;
+    }
+  }
+  @media (hover: hover) {
+    .v5-public
+      :is(a, button):is(:hover, :focus-visible):not(:disabled)
+      > .lucide-send {
+      animation: m-takeoff 0.6s cubic-bezier(0.5, 0, 0.3, 1);
+    }
+  }
+  .v5-public :is(a, button):has(> .lucide-send) {
+    overflow: clip;
+  }
+
+  /* Balance */
+  @keyframes m-sheet {
+    from {
+      opacity: 0;
+      transform: translateY(-190px) rotate(24deg);
+    }
+    40% {
+      opacity: 1;
+    }
+  }
+  .m-scale-sheet {
+    animation: m-sheet 0.42s cubic-bezier(0.5, 0, 0.9, 0.6) backwards;
+  }
+
+  /* Crest */
+  .m-crest {
+    transition:
+      --lit-x 0.8s var(--m-ease),
+      --lit-x2 0.8s var(--m-ease),
+      --lit-y 0.8s var(--m-ease),
+      --lit-w 0.8s var(--m-ease),
+      --lit-h 0.8s var(--m-ease);
+  }
+  @media (min-width: 901px) {
+    .r-philosophy dl > div > * {
+      transition: opacity 0.5s ease;
+    }
+    .r-philosophy dl > div:not(.on) > * {
+      opacity: 0.55;
+    }
+  }
+
+  /* Ballot */
+  @keyframes m-punch {
+    0% {
+      scale: 2.6;
+      opacity: 0;
+    }
+    55% {
+      scale: 0.86;
+      opacity: 1;
+    }
+    100% {
+      scale: 1;
+    }
+  }
+  @keyframes m-thud {
+    40% {
+      transform: translateY(2px);
+    }
+  }
+  .m-ballot {
+    transition:
+      background-size 0.9s var(--m-ease),
+      border-color 0.2s ease;
+  }
+  .m-ballot input:checked::after {
+    animation: m-punch 0.28s cubic-bezier(0.6, 0, 0.4, 1);
+  }
+  .m-ballot:has(input:checked) {
+    animation: m-thud 0.24s ease 0.13s;
+  }
+
+  /* Receipt: stamped, while its plane leaves. */
+  @keyframes m-stamp {
+    0% {
+      scale: 2.4;
+      rotate: -24deg;
+      opacity: 0;
+    }
+    60% {
+      scale: 0.92;
+      rotate: -8deg;
+      opacity: 1;
+    }
+  }
+  @keyframes m-ripple {
+    from {
+      box-shadow: 0 0 0 0 #e4ae4399;
+    }
+    to {
+      box-shadow: 0 0 0 26px #e4ae4300;
+    }
+  }
+  .receipt-card .success-icon {
+    animation:
+      m-stamp 0.42s cubic-bezier(0.6, 0, 0.3, 1) backwards,
+      m-ripple 0.7s ease-out 0.26s;
+  }
+
+  /* Admin: a saved decision gets one knock of the gavel. */
+  @keyframes m-toast {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+  @keyframes m-knock {
+    0% {
+      rotate: 0deg;
+    }
+    35% {
+      rotate: 34deg;
+    }
+    58% {
+      rotate: -8deg;
+    }
+    76% {
+      rotate: 5deg;
+    }
+  }
+  .r-toast {
+    animation: m-toast 0.36s var(--m-ease);
+  }
+  .r-toast .m-gavel {
+    transform-origin: 90% 90%;
+    animation: m-knock 0.62s ease 0.24s;
+  }
+}
+
+/* The same balance on the admin dashboard */
+.v4-monitor > .m-dash-flow {
+  display: grid;
+  grid-template-columns: minmax(180px, 2fr) minmax(0, 3fr);
+  gap: 32px;
+  align-items: center;
+  margin-top: 20px;
+}
+.m-dash-flow > figure {
+  margin: 0;
+}
+.m-dash-flow figcaption {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 12px;
+  color: var(--r-text);
+  font-size: 14px;
+}
+.m-dash-flow .r-flow {
+  margin-top: 0;
+}
+@media (max-width: 1320px) {
+  .v4-monitor > .m-dash-flow {
+    grid-template-columns: 1fr;
+  }
+  .m-dash-flow > figure {
+    display: none;
+  }
+}

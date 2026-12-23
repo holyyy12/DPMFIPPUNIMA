@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { PublicFooter } from '@/components/public-footer';
+import { RouteLine } from './route-line';
 import { PublicHeader } from '@/components/public-header';
 
 export function PolicyPage({
@@ -17,6 +18,7 @@ export function PolicyPage({
     <main>
       <PublicHeader />
       <section className="info-hero">
+        <RouteLine />
         <div className="shell">
           <span className="form-eyebrow">{eyebrow}</span>
           <h1>{title}</h1>

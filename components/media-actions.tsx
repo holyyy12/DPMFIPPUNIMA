@@ -1,11 +1,25 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Download, Eye, X } from 'lucide-react';
 import { PdfPreview } from './pdf-preview';
 import type { ContentMedia } from '@/lib/content-media';
 import { mediaDownloadUrl, mediaKind, safeMediaUrl } from '@/lib/media-access';
 
-export function MediaActions({ media }: { media: ContentMedia }) {
+// Pass `files` when one entry holds several files; the reader picks one inside.
+export function MediaActions({
+  media: first,
+  files = [first],
+  title,
+  label = 'Dokumen',
+}: {
+  media: ContentMedia;
+  files?: ContentMedia[];
+  title?: string;
+  label?: string;
+}) {
+  const [index, setIndex] = useState(0);
+  const media = files[index] ?? first;
+  const several = files.length > 1;
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const [error, setError] = useState('');
@@ -13,24 +27,32 @@ export function MediaActions({ media }: { media: ContentMedia }) {
   const [busy, setBusy] = useState(false);
   const url = safeMediaUrl(media.url);
   const kind = mediaKind(media);
-  async function preview() {
-    setOpen(true);
+  useEffect(() => {
     setError('');
-    dialog.current?.showModal();
-    if (kind === 'text') {
-      setText('Memuat dokumen…');
-      try {
-        const response = await fetch(url);
+    setText('');
+    if (!open || kind !== 'text') return;
+    let disposed = false;
+    setText('Memuat dokumen…');
+    fetch(url)
+      .then((response) => {
         if (!response.ok) throw new Error();
-        const value = await response.text();
-        setText(value.slice(0, 500000));
-      } catch {
+        return response.text();
+      })
+      .then((value) => {
+        if (!disposed) setText(value.slice(0, 500000));
+      })
+      .catch(() => {
+        if (disposed) return;
         setText('');
-        setError(
-          'Pratinjau tidak dapat dimuat. Anda tetap dapat mengunduh file.',
-        );
-      }
-    }
+        setError('Pratinjau gagal dimuat. Anda masih bisa mengunduh filenya.');
+      });
+    return () => {
+      disposed = true;
+    };
+  }, [open, kind, url]);
+  function preview() {
+    setOpen(true);
+    dialog.current?.showModal();
   }
   async function download(event: React.MouseEvent<HTMLAnchorElement>) {
     const target = mediaDownloadUrl(media);
@@ -51,9 +73,7 @@ export function MediaActions({ media }: { media: ContentMedia }) {
       anchor.remove();
       setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
     } catch {
-      setError(
-        'Server asal tidak mengizinkan unduhan langsung. Buka pratinjau untuk memeriksa berkas.',
-      );
+      setError('File ini tidak bisa diunduh langsung. Buka pratinjaunya.');
     } finally {
       setBusy(false);
     }
@@ -61,10 +81,10 @@ export function MediaActions({ media }: { media: ContentMedia }) {
   return (
     <div className="media-access">
       <div className="media-access-buttons">
-        <button type="button" disabled={!url} onClick={() => void preview()}>
-          <Eye /> Lihat
+        <button type="button" disabled={!url} onClick={preview}>
+          <Eye /> {several ? `Lihat ${files.length} berkas` : 'Lihat'}
         </button>
-        {url && (
+        {url && !several && (
           <a
             href={mediaDownloadUrl(media)}
             download={media.name}
@@ -84,11 +104,30 @@ export function MediaActions({ media }: { media: ContentMedia }) {
         className="media-preview-dialog"
         onClose={() => {
           setOpen(false);
-          setText('');
+          setIndex(0);
+        }}
+        onClick={(event) => {
+          // A click on the dimmed area around the dialog closes it.
+          if (event.target === dialog.current) dialog.current?.close();
         }}
       >
         <div className="media-preview-header">
-          <h2>{media.name}</h2>
+          <img src="/dpm-crest.png" alt="" />
+          <div>
+            <small>{label}</small>
+            <h2>{title ?? media.name}</h2>
+          </div>
+          <a
+            href={mediaDownloadUrl(media)}
+            download={media.name}
+            aria-disabled={busy}
+            onClick={(event) => {
+              if (busy) event.preventDefault();
+              else void download(event);
+            }}
+          >
+            <Download /> <span>{busy ? 'Mengunduh…' : 'Unduh'}</span>
+          </a>
           <button
             type="button"
             onClick={() => dialog.current?.close()}
@@ -97,8 +136,23 @@ export function MediaActions({ media }: { media: ContentMedia }) {
             <X />
           </button>
         </div>
+        {several && (
+          <label className="media-preview-files">
+            <span>Berkas</span>
+            <select
+              value={index}
+              onChange={(event) => setIndex(Number(event.target.value))}
+            >
+              {files.map((file, position) => (
+                <option key={file.url + position} value={position}>
+                  {position + 1}. {file.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         {open && (
-          <div className="media-preview-content">
+          <div className="media-preview-content" data-kind={kind}>
             {kind === 'image' ? (
               <img src={url} alt={media.name} />
             ) : kind === 'video' ? (
@@ -108,7 +162,7 @@ export function MediaActions({ media }: { media: ContentMedia }) {
                 autoPlay={false}
                 onError={() =>
                   setError(
-                    'Format video ini tidak didukung browser. Silakan unduh berkas.',
+                    'Browser ini tidak bisa memutar videonya. Unduh untuk menontonnya.',
                   )
                 }
               />
@@ -118,10 +172,7 @@ export function MediaActions({ media }: { media: ContentMedia }) {
               <PdfPreview url={url} name={media.name} />
             ) : kind === 'office' && /^https?:/.test(url) ? (
               <>
-                <p>
-                  Dokumen publik ini ditampilkan melalui Microsoft Office
-                  Viewer.
-                </p>
+                <p>Dokumen ini dibuka lewat Microsoft Office Viewer.</p>
                 <iframe
                   src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(url)}`}
                   title={`Pratinjau ${media.name}`}
@@ -132,22 +183,13 @@ export function MediaActions({ media }: { media: ContentMedia }) {
               <pre>{text}</pre>
             ) : (
               <p>
-                Format berkas ini belum dapat ditampilkan oleh browser. Gunakan
-                Unduh untuk membukanya di perangkat Anda.
+                Browser tidak bisa menampilkan jenis file ini. Unduh untuk
+                membukanya di perangkat Anda.
               </p>
             )}
             {error && <p role="alert">{error}</p>}
           </div>
         )}
-        <div className="media-access-buttons">
-          <a
-            href={mediaDownloadUrl(media)}
-            download={media.name}
-            onClick={(event) => void download(event)}
-          >
-            <Download /> Unduh berkas
-          </a>
-        </div>
       </dialog>
     </div>
   );
