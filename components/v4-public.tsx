@@ -77,6 +77,10 @@ export function V4Home() {
   const studies = data.contents
     .filter((item) => item.content_type === 'd-sight')
     .slice(0, 4);
+  // DPM is an ORMAWA too, but has no page of its own in the list.
+  const listed = data.organizations;
+  const dpmListed = listed.some((item) => /^dpm\b/.test(item.slug));
+  const ormawaCount = listed.length ? listed.length + (dpmListed ? 0 : 1) : 0;
   const facts = [
     [data.ddas.total, 'aspirasi masuk'],
     [data.ddas.completed, 'aspirasi selesai'],
@@ -84,7 +88,7 @@ export function V4Home() {
       data.contents.filter((item) => item.content_type === 'program').length,
       'program kerja',
     ],
-    [data.organizations.length, 'ORMAWA aktif'],
+    [ormawaCount, 'ORMAWA aktif'],
   ] as const;
   return (
     <PublicFrame>
