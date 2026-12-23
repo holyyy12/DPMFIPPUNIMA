@@ -695,12 +695,6 @@ main > .listing-hero p {
   color: #c5d8d0;
   font-size: 17px;
 }
-.v5-ddas-intro b {
-  color: #fff;
-}
-.v5-ddas-intro b svg {
-  color: var(--r-gold);
-}
 .v5-about-hero {
   display: flex;
   align-items: flex-end;

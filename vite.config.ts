@@ -1,4 +1,5 @@
-import { cpSync } from 'node:fs';
+import { cpSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sites } from '@openai/sites-vite-plugin';
 import tailwindcss from '@tailwindcss/vite';
@@ -6,6 +7,7 @@ import { nitro } from 'nitro/vite';
 import vinext from 'vinext';
 import { defineConfig } from 'vite';
 import hostingConfig from './.openai/hosting.json';
+import { keepOnlyFoundAssets } from './lib/asset-routes';
 
 const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
   '00000000-0000-4000-8000-000000000000';
@@ -63,6 +65,17 @@ export default defineConfig(async () => {
       vinext(),
       nitro({
         preset: 'vercel',
+        modules: [
+          (app) => {
+            // Runs after the preset has written its own routes.
+            app.hooks.hook('compiled', () => {
+              const file = resolve(app.options.output.dir, 'config.json');
+              const config = JSON.parse(readFileSync(file, 'utf8'));
+              config.routes = keepOnlyFoundAssets(config.routes);
+              writeFileSync(file, JSON.stringify(config, null, 2));
+            });
+          },
+        ],
         vercel: {
           config: {
             version: 3,
