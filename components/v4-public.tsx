@@ -11,6 +11,10 @@ import { PublicFooter } from './public-footer';
 import { PublicComments } from './public-comments';
 import { HomeSurveyCard } from './home-survey-card';
 import { ContentGallery } from './content-gallery';
+import {
+  arrangeOrganization,
+  type OrganizationPerson,
+} from '@/lib/organization-order';
 import { OrganizationLogo } from './organization-logo';
 import { contentMedia } from '@/lib/content-media';
 import { DdasOutcomes } from './ddas-outcomes';
@@ -244,55 +248,6 @@ export function V4Home() {
       )}
     </PublicFrame>
   );
-}
-
-type OrganizationPerson = {
-  id?: number;
-  role: string;
-  name: string;
-  unit: string;
-  image?: string;
-};
-
-const isHead = (person: OrganizationPerson) =>
-  /^(ketua|koordinator)\b/i.test((person.role ?? '').trim());
-
-const leaderOrder = [/^ketua\b/i, /^wakil ketua\b/i, /^sekretaris\b/i];
-
-/**
- * Ketua, Wakil Ketua and Sekretaris lead the page in that order. Everyone else,
- * including the head of a commission, is listed under their unit.
- */
-function arrangeOrganization(people: OrganizationPerson[]) {
-  const leaders: Array<{ person: OrganizationPerson; rank: number }> = [];
-  const units = new Map<string, OrganizationPerson[]>();
-  for (const person of people) {
-    const role = (person.role ?? '').trim();
-    const unit = (person.unit ?? '').trim().replace(/\s+/g, ' ');
-    const rank = leaderOrder.findIndex((pattern) => pattern.test(role));
-    if (rank >= 0 && !/komisi/i.test(`${role} ${unit}`)) {
-      leaders.push({ person, rank });
-    } else {
-      const name = unit || 'Pengurus lainnya';
-      units.set(name, [...(units.get(name) ?? []), person]);
-    }
-  }
-  return {
-    leaders: leaders
-      .sort(
-        (a, b) =>
-          a.rank - b.rank ||
-          a.person.role.localeCompare(b.person.role, 'id', { numeric: true }),
-      )
-      .map(({ person }) => person),
-    units: [...units]
-      .sort(([a], [b]) => a.localeCompare(b, 'id', { numeric: true }))
-      .map(([unit, members]): [string, OrganizationPerson[]] => [
-        unit,
-        // The head of the unit first, the rest in the saved order.
-        [...members].sort((a, b) => Number(isHead(b)) - Number(isHead(a))),
-      ]),
-  };
 }
 
 function PersonCard({ person }: { person: OrganizationPerson }) {
