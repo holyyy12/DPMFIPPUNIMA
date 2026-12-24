@@ -34,7 +34,7 @@ main > .listing-hero h1 {
 .v5-public :where(p) {
   text-wrap: pretty;
 }
-:where(.v5-public, .v5-header, .r-footer, .v4-admin) :focus-visible {
+:where(.v5-public, .v5-header, .r-dock, .r-footer, .v4-admin) :focus-visible {
   outline: 3px solid var(--r-gold);
   outline-offset: 2px;
 }
@@ -3243,11 +3243,20 @@ a.r-ask svg {
   font-size: 16px;
 }
 
-/* On phones the search moves into the menu, so the account button fits. */
-.v5-navbar nav .r-nav-find {
+/* On phones every page of the menu sits in a bar at the bottom edge. */
+.r-dock {
   display: none;
 }
-@media (max-width: 480px) {
+@media (max-width: 700px) {
+  :root {
+    --r-dock: calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  html:has(.r-dock) {
+    scroll-padding-bottom: calc(var(--r-dock) + 16px);
+  }
+  body:has(.r-dock) {
+    padding-bottom: var(--r-dock);
+  }
   .v5-navbar {
     gap: 8px;
   }
@@ -3255,14 +3264,61 @@ a.r-ask svg {
     flex: 0 1 auto;
     margin-right: auto;
   }
-  .r-nav-search {
+  .v5-navbar nav.open,
+  .v5-menu {
     display: none;
   }
-  .v5-navbar nav {
-    padding-inline: 20px;
+  .r-dock {
+    position: fixed;
+    z-index: 50;
+    inset: auto 0 0;
+    box-sizing: border-box;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    height: var(--r-dock);
+    padding: 0 4px env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--r-line);
+    background: #fff;
   }
-  .v5-navbar nav .r-nav-find {
+  .r-dock a {
     display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    padding-bottom: 8px;
+    color: var(--r-text);
+    font-size: clamp(10px, 2.95vw, 12px);
+    font-weight: 500;
+    line-height: 16px;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .r-dock a > span {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 36px;
+    border-radius: 50%;
+  }
+  .r-dock svg {
+    width: 21px;
+    height: 21px;
+    stroke-width: 1.75;
+  }
+  .r-dock a:active {
+    color: var(--r-green);
+  }
+  /* The current page rises out of the bar. */
+  .r-dock a.active {
+    color: var(--r-green);
+    font-weight: 600;
+  }
+  .r-dock a.active > span {
+    height: 44px;
+    margin-bottom: 4px;
+    background: var(--r-green);
+    box-shadow: 0 4px 10px #00604740;
+    color: #fff;
   }
 }
 @media (max-width: 1140px) and (min-width: 901px) {

@@ -358,6 +358,15 @@
       animation-delay: 100ms;
     }
   }
+  .r-dock a.active > span {
+    animation: m-dock 0.4s var(--m-ease) backwards;
+  }
+  @keyframes m-dock {
+    from {
+      translate: 0 12px;
+      scale: 0.8;
+    }
+  }
   @keyframes m-menu {
     from {
       clip-path: inset(0 0 100% 0);
