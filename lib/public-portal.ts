@@ -117,8 +117,10 @@ export function publicAssetUrl(item: PublicContent) {
 
 export function formatPublicDate(value?: string) {
   return value
-    ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'medium' }).format(
-        new Date(value),
-      )
+    ? new Intl.DateTimeFormat('id-ID', {
+        dateStyle: 'medium',
+        // The server runs on UTC; without this it would print another day.
+        timeZone: 'Asia/Makassar',
+      }).format(new Date(value))
     : '—';
 }

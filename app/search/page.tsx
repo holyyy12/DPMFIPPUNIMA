@@ -8,6 +8,14 @@ import {
 } from '@/lib/public-portal';
 import { contentType } from '@/lib/labels';
 import { supabaseRpc } from '@/lib/supabase/rest';
+import { pageMetadata } from '@/lib/page-metadata';
+
+export const generateMetadata = () =>
+  pageMetadata(
+    '/search',
+    'Cari',
+    'Cari berita, dokumen, program kerja, dan layanan DPM FIPP UNIMA.',
+  );
 
 /** Services people look for by everyday words instead of their acronyms. */
 const services = [

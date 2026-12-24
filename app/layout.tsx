@@ -5,6 +5,7 @@ import './feature-repairs.css';
 import './refresh.css';
 import './motion.css';
 import { MotionStage } from '@/components/motion';
+import { PublicPortalProvider } from '@/components/use-public-portal';
 import { siteOrigin } from '@/lib/site';
 import { publicSnapshot, siteSharePhoto } from '@/lib/public-snapshot';
 
@@ -19,13 +20,13 @@ export async function generateMetadata(): Promise<Metadata> {
   const settings = (await publicSnapshot().catch(() => null))?.settings;
   const home = settings?.['site.home'] as { favicon?: string } | undefined;
   const preview = siteSharePhoto(settings);
-  const favicon = home?.favicon || '/dpm-crest.png';
+  const favicon = home?.favicon || '/icon-192.png';
   return {
     metadataBase: new URL(siteOrigin()),
     title: 'DPM FIPP UNIMA | Suara Mahasiswa, Dikawal Bersama',
     description:
       'Situs resmi DPM FIPP UNIMA. Kirim dan lacak aspirasi, baca berita dan kajian, isi survei, serta unduh dokumen DPM dan ORMAWA.',
-    icons: { icon: favicon },
+    icons: { icon: favicon, apple: '/apple-touch-icon.png' },
     openGraph: {
       title: 'DPM FIPP UNIMA',
       description: 'Suara mahasiswa, dikawal bersama.',
@@ -47,13 +48,15 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
+  // Without it the browser asks for the data itself.
+  const portal = await publicSnapshot().catch(() => null);
   return (
     <html lang="id">
       <body className={`${geist.variable} ${display.variable}`}>
-        {children}
+        <PublicPortalProvider initial={portal}>{children}</PublicPortalProvider>
         <MotionStage />
       </body>
     </html>

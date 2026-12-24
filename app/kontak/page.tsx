@@ -1,5 +1,13 @@
 import Link from 'next/link';
 import { PolicyPage } from '@/components/policy-page';
+import { pageMetadata } from '@/lib/page-metadata';
+
+export const generateMetadata = () =>
+  pageMetadata(
+    '/kontak',
+    'Kontak',
+    'Email, Instagram, dan alamat DPM FIPP UNIMA.',
+  );
 
 export default function Page() {
   return (

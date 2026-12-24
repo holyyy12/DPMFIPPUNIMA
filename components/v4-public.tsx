@@ -353,7 +353,10 @@ export function V4About() {
 }
 
 const yearOf = (item: PublicContent) =>
-  String(new Date(item.published_at ?? item.updated_at).getFullYear());
+  new Intl.DateTimeFormat('en', {
+    year: 'numeric',
+    timeZone: 'Asia/Makassar',
+  }).format(new Date(item.published_at ?? item.updated_at));
 export function V4Publications() {
   const { data, loading, error } = usePublicPortal();
   const [type, setType] = useState('Semua');

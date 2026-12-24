@@ -14,7 +14,7 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(news.title || 'DPM FIPP UNIMA', {
       body: news.body || 'Ada kabar baru untuk Anda.',
-      icon: '/favicon-dpm.png',
+      icon: '/icon-192.png',
       lang: 'id',
       data: { path: news.path },
     }),

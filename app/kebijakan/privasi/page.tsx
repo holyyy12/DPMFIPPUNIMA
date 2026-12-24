@@ -1,5 +1,13 @@
 import Link from 'next/link';
 import { PolicyPage } from '@/components/policy-page';
+import { pageMetadata } from '@/lib/page-metadata';
+
+export const generateMetadata = () =>
+  pageMetadata(
+    '/kebijakan/privasi',
+    'Kebijakan privasi',
+    'Data yang situs DPM FIPP UNIMA simpan dan siapa yang bisa melihatnya.',
+  );
 export default function Page() {
   return (
     <PolicyPage

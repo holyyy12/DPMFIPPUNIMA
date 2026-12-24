@@ -1,4 +1,12 @@
 import { PolicyPage } from '@/components/policy-page';
+import { pageMetadata } from '@/lib/page-metadata';
+
+export const generateMetadata = () =>
+  pageMetadata(
+    '/kebijakan/komentar',
+    'Aturan komentar',
+    'Aturan berkomentar di berita dan kajian DPM FIPP UNIMA.',
+  );
 export default function Page() {
   return (
     <PolicyPage

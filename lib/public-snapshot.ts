@@ -1,15 +1,16 @@
-import { cache } from 'react';
 import type { PublicPortalSnapshot } from './public-portal';
-import { supabaseRpc } from './supabase/rest';
+import { supabaseRequest } from './supabase/rest';
 
-/** The public data for one request, shared by the layout and the page. */
-export const publicSnapshot = cache(() =>
-  supabaseRpc<PublicPortalSnapshot>(
-    'get_public_portal_snapshot',
+/**
+ * The public data for one page. The title, the layout and the page all ask
+ * for it; because it is a GET, those become one request to the database.
+ */
+export const publicSnapshot = () =>
+  supabaseRequest<PublicPortalSnapshot>(
+    '/rest/v1/rpc/get_public_portal_snapshot',
     {},
     { noStore: true },
-  ),
-);
+  );
 
 /** The picture shown when a link to the site is shared. */
 export function siteSharePhoto(settings?: Record<string, unknown>) {
