@@ -18,6 +18,8 @@ const actionSchema = z.object({
     'ddas.internal_note',
     'content.save',
     'content.delete',
+    'content.pin',
+    'content.unpin',
     'ddar.save',
     'ddar.archive',
     'ddar.restore',
@@ -68,6 +70,7 @@ const reasons: Record<string, string> = {
   INVALID_CLOSE_DATE: 'Tanggal tutup harus setelah hari ini.',
   INVALID_ORGANIZATION:
     'Isi nama 3–180 huruf dan alamat halaman dengan huruf kecil, angka, atau tanda hubung.',
+  NOT_PUBLISHED: 'Terbitkan beritanya dulu, baru bisa dipin.',
   NOT_FINISHED: 'Hasil bisa ditampilkan setelah aspirasi selesai.',
   INVALID_OUTCOME: 'Isi judul 8–140 huruf dan ringkasan 20–1000 huruf.',
   OUTCOME_IDENTITY:
@@ -196,6 +199,17 @@ export async function POST(request: Request) {
       const data = await supabaseRpc(
         'manage_ddar',
         { p_action: input.action, p_payload: input.payload },
+        { accessToken: session.token, noStore: true },
+      );
+      return Response.json(
+        { ok: true, data },
+        { headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+    if (input.action === 'content.pin' || input.action === 'content.unpin') {
+      const data = await supabaseRpc(
+        'pin_news',
+        { p_id: input.payload.id, p_pinned: input.action === 'content.pin' },
         { accessToken: session.token, noStore: true },
       );
       return Response.json(

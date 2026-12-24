@@ -4380,3 +4380,103 @@ html:has(.r-viewer[open]) {
     display: none;
   }
 }
+
+/* Pinned news: the one large item among the others. */
+.v5-public .r-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  vertical-align: bottom;
+  margin-right: 12px;
+  color: var(--r-green);
+  font-size: 14px;
+  font-weight: 600;
+}
+.v5-public .r-pin svg {
+  width: 16px;
+  height: 16px;
+  fill: var(--r-gold);
+}
+.v5-news-grid > a[data-pinned],
+.v4-pub-grid > article[data-pinned] {
+  grid-column: 1 / -1;
+}
+.v5-news-grid > a[data-pinned] b {
+  display: block;
+  margin-top: 4px;
+  font-size: clamp(24px, 2.3vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+.v5-news-grid > a[data-pinned] p,
+.v4-pub-grid > article[data-pinned] > p {
+  display: -webkit-box;
+  max-width: 62ch;
+  overflow: hidden;
+  color: var(--r-text);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+.v5-news-grid > a[data-pinned] p {
+  margin: 12px 0;
+}
+.v5-news-grid > a[data-pinned] img {
+  aspect-ratio: 16 / 9;
+}
+.v4-pub-grid > article[data-pinned] > h2 {
+  font-size: clamp(24px, 2.3vw, 32px);
+  line-height: 1.2;
+}
+.v4-pub-grid > article[data-pinned] > div {
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+@media (min-width: 901px) {
+  .v5-news-grid > a[data-pinned]:has(img) {
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    gap: 40px;
+    align-items: center;
+  }
+  .v4-pub-grid > article[data-pinned]:has(> div) {
+    display: grid;
+    grid-template-rows: auto auto 1fr auto;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    column-gap: 16px;
+  }
+  .v4-pub-grid > article[data-pinned] > div {
+    grid-row: 1 / -1;
+  }
+  .v4-pub-grid > article[data-pinned]:has(> div) > :not(div) {
+    grid-column: 2;
+  }
+  .v4-pub-grid > article[data-pinned] > small {
+    margin-top: 32px;
+  }
+  .v4-pub-grid > article[data-pinned] > a {
+    margin-bottom: 32px;
+  }
+}
+.v9-insight-grid > section {
+  container-type: inline-size;
+}
+.v5-admin-list .r-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 2 / -1;
+  align-items: center;
+  gap: 16px;
+}
+.v5-admin-list .r-row-actions > * {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+@container (min-width: 520px) {
+  .v5-admin-list .r-row-actions {
+    grid-column: 3;
+  }
+}

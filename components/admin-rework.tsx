@@ -25,6 +25,8 @@ import {
   FileText,
   Image as ImageIcon,
   LockKeyhole,
+  Pin,
+  PinOff,
   Plus,
   Save,
   Search,
@@ -44,6 +46,7 @@ import {
 } from '@/lib/labels';
 import { AdminNotice, Missing } from './admin-notice';
 import { useAdminPortal } from './use-admin-portal';
+import { pinnedFirst } from '@/lib/public-portal';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 import { useLeaveWarning } from './use-leave-warning';
 
@@ -832,6 +835,18 @@ export function InsightAdminRework() {
     ).catch(() => undefined);
     setToggling('');
   }
+  const [pinning, setPinning] = useState('');
+  async function togglePin(item: (typeof berita)[number]) {
+    setPinning(item.id);
+    await runAction(
+      item.featured ? 'content.unpin' : 'content.pin',
+      { id: item.id },
+      item.featured
+        ? 'Pin dilepas. Berita terbaru kembali tampil paling besar.'
+        : 'Berita dipin dan tampil paling besar di situs.',
+    ).catch(() => undefined);
+    setPinning('');
+  }
   async function publish(
     kind: Exclude<EditorKind, null>,
     status: 'draft' | 'published' = 'published',
@@ -909,6 +924,7 @@ export function InsightAdminRework() {
         title: x.title,
         note: contentStatus(x.status),
         survey: undefined,
+        news: undefined,
       })),
     },
     {
@@ -916,11 +932,12 @@ export function InsightAdminRework() {
       title: 'Berita',
       cta: 'Tulis berita',
       icon: FileText,
-      rows: berita.map((x) => ({
+      rows: pinnedFirst(berita).map((x) => ({
         id: x.id,
         title: x.title,
-        note: contentStatus(x.status),
+        note: `${contentStatus(x.status)}${x.featured ? ' · Dipin' : ''}`,
         survey: undefined,
+        news: x,
       })),
     },
     {
@@ -933,6 +950,7 @@ export function InsightAdminRework() {
         title: x.title,
         note: `${isOpen(x) ? 'Dibuka' : 'Ditutup'} · ${x.response_count} jawaban`,
         survey: x,
+        news: undefined,
       })),
     },
   ];
@@ -1149,7 +1167,22 @@ export function InsightAdminRework() {
                       {isOpen(x.survey) ? 'Tutup' : 'Buka lagi'}
                     </button>
                   ) : (
-                    <Link href={`/admin/cms?id=${x.id}`}>Edit</Link>
+                    <div className="r-row-actions">
+                      {x.news &&
+                        can(data, 'publish') &&
+                        (x.news.featured || x.news.status === 'published') && (
+                          <button
+                            type="button"
+                            disabled={Boolean(pinning)}
+                            aria-label={`${x.news.featured ? 'Lepas pin' : 'Pin'} “${x.title}”`}
+                            onClick={() => void togglePin(x.news)}
+                          >
+                            {x.news.featured ? <PinOff /> : <Pin />}
+                            {x.news.featured ? 'Lepas pin' : 'Pin'}
+                          </button>
+                        )}
+                      <Link href={`/admin/cms?id=${x.id}`}>Edit</Link>
+                    </div>
                   )}
                 </article>
               ))}

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { ArrowRight, Search, Send } from 'lucide-react';
+import { PinnedMark } from './pinned-mark';
 import { PublicHeader } from './public-header';
 import { LogoPhilosophy } from './logo-philosophy';
 import { LogoRow } from './logo-row';
@@ -24,6 +25,9 @@ import { usePublicPortal } from './use-public-portal';
 import { contentType } from '@/lib/labels';
 import {
   formatPublicDate,
+  isPinned,
+  newsOf,
+  pinnedFirst,
   type PublicContent,
   publicAssetUrl,
 } from '@/lib/public-portal';
@@ -72,9 +76,7 @@ export function V4Home() {
   const customImage = /^\/(fipp-campus|dpm-2026)/.test(savedHome.image ?? '')
     ? undefined
     : savedHome.image;
-  const [lead, ...moreNews] = data.contents
-    .filter((item) => item.content_type === 'berita')
-    .slice(0, 4);
+  const [lead, ...moreNews] = newsOf(data.contents).slice(0, 4);
   const studies = data.contents
     .filter((item) => item.content_type === 'd-sight')
     .slice(0, 4);
@@ -166,6 +168,7 @@ export function V4Home() {
                 </span>
               )}
               <small>
+                {isPinned(lead) && <PinnedMark />}
                 {formatPublicDate(lead.published_at ?? lead.updated_at)}
               </small>
               <h3>{lead.title}</h3>
@@ -367,29 +370,28 @@ export function V4Publications() {
   const publications = data.contents.filter(
     (item) => !['program', 'page'].includes(item.content_type ?? ''),
   );
-  const filtered = useMemo(
-    () =>
-      publications
-        .filter(
-          (item) =>
-            (type === 'Semua' || item.content_type === type) &&
-            (unit === 'Semua' || item.unit_name === unit) &&
-            (year === 'Semua' || yearOf(item) === year) &&
-            `${contentType(item.content_type)} ${item.title} ${item.summary}`
-              .toLowerCase()
-              .includes(query.toLowerCase()),
-        )
-        .sort((a, b) =>
-          sort === 'A–Z'
-            ? a.title.localeCompare(b.title)
-            : sort === 'Terlama'
-              ? new Date(a.published_at ?? a.updated_at).getTime() -
-                new Date(b.published_at ?? b.updated_at).getTime()
-              : new Date(b.published_at ?? b.updated_at).getTime() -
-                new Date(a.published_at ?? a.updated_at).getTime(),
-        ),
-    [publications, type, unit, year, sort, query],
-  );
+  const filtered = useMemo(() => {
+    const found = publications
+      .filter(
+        (item) =>
+          (type === 'Semua' || item.content_type === type) &&
+          (unit === 'Semua' || item.unit_name === unit) &&
+          (year === 'Semua' || yearOf(item) === year) &&
+          `${contentType(item.content_type)} ${item.title} ${item.summary}`
+            .toLowerCase()
+            .includes(query.toLowerCase()),
+      )
+      .sort((a, b) =>
+        sort === 'A–Z'
+          ? a.title.localeCompare(b.title)
+          : sort === 'Terlama'
+            ? new Date(a.published_at ?? a.updated_at).getTime() -
+              new Date(b.published_at ?? b.updated_at).getTime()
+            : new Date(b.published_at ?? b.updated_at).getTime() -
+              new Date(a.published_at ?? a.updated_at).getTime(),
+      );
+    return sort === 'Terbaru' ? pinnedFirst(found) : found;
+  }, [publications, type, unit, year, sort, query]);
   return (
     <PublicFrame>
       <section className="v4-publication-hero">
@@ -483,11 +485,15 @@ export function V4Publications() {
         )}
         <div className="v4-pub-grid">
           {filtered.map((p) => (
-            <article key={p.id}>
+            <article
+              key={p.id}
+              data-pinned={(sort === 'Terbaru' && isPinned(p)) || undefined}
+            >
               {publicAssetUrl(p) && (
                 <div style={{ backgroundImage: `url(${publicAssetUrl(p)})` }} />
               )}
               <small>
+                {isPinned(p) && <PinnedMark />}
                 {contentType(p.content_type)} ·{' '}
                 {formatPublicDate(p.published_at ?? p.updated_at)}
               </small>

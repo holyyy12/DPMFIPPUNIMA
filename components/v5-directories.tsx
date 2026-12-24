@@ -18,10 +18,13 @@ import {
   Search,
   Vote,
 } from 'lucide-react';
+import { PinnedMark } from './pinned-mark';
 import { PublicFrame } from './v4-public';
 import { CountUp } from './motion';
 import { usePublicPortal } from './use-public-portal';
 import {
+  isPinned,
+  newsOf,
   formatPublicDate,
   publicAssetUrl,
   type PublicContent,
@@ -240,7 +243,7 @@ export function SightPage() {
   const studies = data.contents.filter(
     (item) => item.content_type === 'd-sight',
   );
-  const news = data.contents.filter((item) => item.content_type === 'berita');
+  const news = newsOf(data.contents);
   return (
     <PublicFrame>
       <Hero
@@ -308,12 +311,18 @@ export function SightPage() {
         </header>
         <div className="v5-news-grid">
           {news.map((item) => (
-            <Link href={`/berita/${item.slug}`} key={item.id}>
+            <Link
+              href={`/berita/${item.slug}`}
+              key={item.id}
+              data-pinned={isPinned(item) || undefined}
+            >
               {publicAssetUrl(item) && (
                 <img src={publicAssetUrl(item)} alt="" />
               )}
               <span>
+                {isPinned(item) && <PinnedMark />}
                 <b>{item.title}</b>
+                {isPinned(item) && item.summary && <p>{item.summary}</p>}
                 <small>{formatPublicDate(item.published_at)}</small>
               </span>
             </Link>

@@ -91,6 +91,7 @@ export type AdminPortalSnapshot = {
     summary: string;
     body: unknown;
     status: string;
+    featured?: boolean;
     visibility?: string;
     language?: string;
     content_type?: string;

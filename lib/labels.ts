@@ -120,6 +120,8 @@ export const activityLabel = (key: string) =>
     'ddas.outcome_remove': 'Menarik hasil aspirasi dari publik',
     'content.save': 'Menyimpan tulisan',
     'content.delete': 'Menghapus tulisan',
+    'content.pin': 'Memin berita',
+    'content.unpin': 'Melepas pin berita',
     'ddar.save': 'Menerbitkan arsip',
     'ddar.archive': 'Menyembunyikan arsip',
     'ddar.restore': 'Menampilkan arsip lagi',

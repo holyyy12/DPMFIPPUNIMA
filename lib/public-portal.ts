@@ -5,6 +5,7 @@ export type PublicContent = {
   summary: string;
   body: unknown;
   status: string;
+  featured?: boolean;
   content_type?: string;
   content_type_id?: string;
   unit_name?: string;
@@ -114,6 +115,23 @@ export function publicAssetUrl(item: PublicContent) {
     ? `${base}/storage/v1/object/public/${item.featured_bucket ?? 'public-media'}/${item.featured_object_path}`
     : '';
 }
+
+/** News in the given order, with the pinned item in front. */
+export const newsOf = <
+  T extends Pick<PublicContent, 'content_type' | 'featured'>,
+>(
+  contents: T[],
+) => pinnedFirst(contents.filter((item) => item.content_type === 'berita'));
+
+export const isPinned = (
+  item: Pick<PublicContent, 'content_type' | 'featured'>,
+) => item.content_type === 'berita' && item.featured === true;
+
+export const pinnedFirst = <
+  T extends Pick<PublicContent, 'content_type' | 'featured'>,
+>(
+  items: T[],
+) => [...items].sort((a, b) => Number(isPinned(b)) - Number(isPinned(a)));
 
 export function formatPublicDate(value?: string) {
   return value
