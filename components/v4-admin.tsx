@@ -2,6 +2,7 @@
 import { EditableMedia } from './editable-media';
 import { uploadFiles } from './admin-rework';
 import type { ContentMedia } from '@/lib/content-media';
+import { mediaKind, safeMediaUrl } from '@/lib/media-access';
 import { shrinkPhoto } from '@/lib/shrink-photo';
 
 import Link from 'next/link';
@@ -335,6 +336,9 @@ export function CmsEditorV4() {
   const typeKey = data.contentTypes.find(
     (item) => item.id === contentTypeId,
   )?.key;
+  const cover = safeMediaUrl(
+    attachments.find((item) => mediaKind(item) === 'image')?.url ?? '',
+  );
   const publisher = can(data, 'publish');
   const reviewing = !publisher && selected?.status === 'in_review';
   const ready = Boolean(
@@ -587,41 +591,25 @@ export function CmsEditorV4() {
       </label>
       <div className="v4-editor-grid" onChange={() => setDirty(true)}>
         <section className="v4-panel v4-editor">
-          <h2>Tulisan</h2>
-          <div className="v4-form-two">
-            <label>
-              Judul
-              <input
-                value={title}
-                onChange={(event) => {
-                  setTitle(event.target.value);
-                  if (!selected)
-                    setSlug(
-                      event.target.value
-                        .toLowerCase()
-                        .normalize('NFKD')
-                        .replace(/[^a-z0-9]+/g, '-')
-                        .replace(/^-|-$/g, ''),
-                    );
-                }}
-              />
-            </label>
-            <label>
-              Alamat halaman (terisi otomatis)
-              <input
-                value={slug}
-                onChange={(event) => setSlug(event.target.value)}
-              />
-            </label>
-          </div>
           <label>
-            Ringkasan di daftar berita (opsional)
-            <textarea
-              value={summary}
-              onChange={(event) => setSummary(event.target.value)}
+            Judul
+            <input
+              className="r-editor-title"
+              value={title}
+              onChange={(event) => {
+                setTitle(event.target.value);
+                if (!selected)
+                  setSlug(
+                    event.target.value
+                      .toLowerCase()
+                      .normalize('NFKD')
+                      .replace(/[^a-z0-9]+/g, '-')
+                      .replace(/^-|-$/g, ''),
+                  );
+              }}
             />
           </label>
-          <div className="v4-form-four">
+          <div className="r-editor-meta">
             <label>
               Jenis tulisan
               <select
@@ -642,13 +630,26 @@ export function CmsEditorV4() {
                   ))}
               </select>
             </label>
+            <label>
+              Alamat halaman (terisi otomatis)
+              <input
+                value={slug}
+                onChange={(event) => setSlug(event.target.value)}
+              />
+            </label>
           </div>
+          <label>
+            Ringkasan di daftar berita (opsional)
+            <textarea
+              value={summary}
+              onChange={(event) => setSummary(event.target.value)}
+            />
+          </label>
           <label>
             Isi tulisan
             <textarea
-              className="v4-rich-body"
+              className="r-editor-body"
               dir="ltr"
-              style={{ textAlign: 'left', direction: 'ltr' }}
               value={bodyText}
               onChange={(event) => {
                 setBodyEdited(true);
@@ -658,7 +659,6 @@ export function CmsEditorV4() {
           </label>
         </section>
         <section className="v4-panel v4-media-editor">
-          <h2>Gambar dan lampiran</h2>
           <EditableMedia
             items={attachments}
             onChange={(items) => {
@@ -666,24 +666,19 @@ export function CmsEditorV4() {
               setDirty(true);
             }}
             files={files}
-            onFilesChange={setFiles}
-            documents={
-              data.contentTypes.find((item) => item.id === contentTypeId)
-                ?.key === 'd-sight'
-            }
+            onFilesChange={(next) => {
+              setFiles(next);
+              setDirty(true);
+            }}
+            documents={typeKey === 'd-sight'}
             disabled={mediaBusy}
           />
         </section>
         <aside>
           <section className="v4-panel v4-preview">
             <h2>Tampilan di daftar</h2>
-            <Badge>
-              {contentType(
-                data.contentTypes.find((item) => item.id === contentTypeId)
-                  ?.key,
-                'Jenis belum dipilih',
-              )}
-            </Badge>
+            {cover && <img src={cover} alt="" />}
+            <Badge>{contentType(typeKey, 'Jenis belum dipilih')}</Badge>
             <h3>{title || 'Judul tulisan'}</h3>
             <p>{summary || 'Ringkasan tampil di sini.'}</p>
           </section>

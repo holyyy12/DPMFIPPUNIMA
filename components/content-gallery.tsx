@@ -1,16 +1,12 @@
 'use client';
 import { useState } from 'react';
-import type { ContentMedia } from '@/lib/content-media';
+import { captionOf, type ContentMedia } from '@/lib/content-media';
 import { mediaKind, safeMediaUrl } from '@/lib/media-access';
 import { MediaActions } from './media-actions';
 import { type Photo, PhotoViewer } from './photo-viewer';
 
 /** More photos than this stay behind the last tile. */
 const TILES = 5;
-
-/** A name typed by an editor is a caption; a bare file name says nothing. */
-const captionOf = (name: string) =>
-  /\.[a-z0-9]{2,5}$/i.test(name.trim()) || name === 'Dokumentasi' ? '' : name;
 
 export function ContentGallery({
   items,

@@ -6,6 +6,16 @@ export type ContentMedia = {
   assetId?: string;
   size?: number;
 };
+/**
+ * What an editor wrote under a photo. The name a camera or phone gave the file
+ * says nothing to a reader, so it does not count.
+ */
+export const captionOf = (name: string) =>
+  name === 'Dokumentasi' ||
+  /\.(jpe?g|jfif|png|webp|gif|avif|hei[cf]|bmp|tiff?|svg)$/i.test(name.trim())
+    ? ''
+    : name;
+
 export function contentMedia(item: PublicContent): ContentMedia[] {
   const body = item.body as
     | { attachments?: unknown[]; attachment?: unknown }

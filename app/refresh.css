@@ -4480,3 +4480,281 @@ html:has(.r-viewer[open]) {
     grid-column: 3;
   }
 }
+
+/* Publication editor: the text gets the room, files and the rest sit beside it. */
+.v4-admin-title > div:last-child {
+  flex-wrap: wrap;
+}
+.v4-admin-title > div:last-child > a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  padding-inline: 18px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-control);
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.v4-admin-title > div:last-child > a:hover {
+  border-color: var(--r-green);
+  color: var(--r-green);
+}
+.r-picker {
+  color: var(--r-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.r-picker select {
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-control);
+  background: #fff;
+  font-size: 15px;
+  font-weight: 400;
+  text-overflow: ellipsis;
+}
+.v4-admin .v4-editor-grid {
+  grid-template-rows: auto 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(320px, 400px);
+  gap: 20px;
+}
+.v4-admin .v4-editor-grid > .v4-panel {
+  align-self: start;
+}
+.v4-admin .v4-editor-grid .v4-panel {
+  padding: 24px;
+}
+.v4-editor-grid > .v4-editor {
+  grid-row: 1 / span 2;
+}
+.v4-admin .v4-editor-grid > aside {
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.v4-admin .v4-editor > label:first-child {
+  margin-top: 0;
+}
+.v4-admin .v4-editor label {
+  align-content: start;
+  margin-top: 20px;
+}
+.v4-admin .v4-editor :is(input, select, textarea) {
+  min-height: 46px;
+  padding: 10px 12px;
+  border-color: var(--r-line);
+  border-radius: var(--r-control);
+  background: #fff;
+}
+.v4-admin .v4-editor .r-editor-title {
+  min-height: 52px;
+  font-size: 18px;
+  font-weight: 600;
+}
+.r-editor-meta {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(0, 2.4fr);
+  gap: 16px;
+}
+.v4-admin .v4-editor textarea {
+  min-height: 80px;
+  line-height: 1.6;
+  resize: vertical;
+}
+/* Grows with the text, but never past the screen. */
+.v4-admin .v4-editor .r-editor-body {
+  field-sizing: content;
+  min-height: 420px;
+  max-height: 75vh;
+  padding: 16px;
+  font-size: 16px;
+  line-height: 1.7;
+}
+.v4-admin .v4-preview {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
+.v4-admin .v4-preview :is(h2, h3, p) {
+  margin: 0;
+}
+.v4-preview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  margin-top: 8px;
+  object-fit: cover;
+  border-radius: 10px;
+}
+.v4-admin .v4-preview h3 {
+  font-size: 17px;
+  line-height: 1.35;
+}
+.v4-admin .v4-preview p {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+@media (max-width: 1100px) {
+  .v4-admin .v4-editor-grid {
+    grid-template-rows: none;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .v4-editor-grid > .v4-editor,
+  .v4-admin .v4-editor-grid > aside {
+    grid-row: auto;
+    grid-column: 1;
+  }
+}
+@media (min-width: 621px) and (max-width: 1100px) {
+  .v4-admin .v4-editor-grid > aside {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+@media (max-width: 620px) {
+  .v4-admin .v4-editor-grid .v4-panel {
+    padding: 16px;
+  }
+  .r-editor-meta {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .v4-admin-title > div:last-child > :is(a, button) {
+    flex: 1 0 auto;
+  }
+  .v4-admin-title > div:last-child > .primary:last-child {
+    flex-basis: 100%;
+  }
+}
+
+/* Files of one entry: a small picture, its caption and one button per row. */
+.r-media {
+  container-type: inline-size;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.r-media legend {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0;
+  font-weight: 600;
+}
+.v4-admin .r-media legend {
+  font-size: 17px;
+}
+.r-media legend span {
+  color: var(--r-muted);
+  font-size: 14px;
+  font-weight: 400;
+}
+.r-media ul {
+  display: grid;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.r-media li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--r-line);
+}
+.v4-admin .r-media .r-media-thumb {
+  display: grid;
+  place-items: center;
+  width: 84px;
+  height: 84px;
+  min-height: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: var(--r-soft);
+  color: var(--r-green);
+}
+.v4-admin .r-media button.r-media-thumb {
+  cursor: zoom-in;
+}
+.r-media-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.r-media-thumb svg {
+  width: 28px;
+  height: 28px;
+}
+.v4-admin .r-media li label {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.v4-admin .r-media li input {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--r-line);
+  border-radius: var(--r-control);
+  background: #fff;
+  font-size: 15px;
+}
+.r-media li b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.r-media small {
+  color: var(--r-muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.r-media li .media-access {
+  margin-top: 8px;
+}
+.v4-admin .r-media .r-media-remove {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  color: var(--r-muted);
+}
+.v4-admin .r-media .r-media-remove:hover {
+  border-color: #e4b9b5;
+  color: #b3322a;
+}
+.r-media .v9-drop {
+  min-height: 120px !important;
+  padding: 16px !important;
+}
+.r-media .v9-drop:focus-within {
+  outline: 2px solid var(--r-green);
+  outline-offset: 2px;
+}
+@container (min-width: 760px) {
+  .r-media ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px 32px;
+  }
+}
