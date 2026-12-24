@@ -445,13 +445,89 @@ html:not([data-scrolled])
 .r-ormawa {
   padding-top: 0;
 }
+.r-logo-row {
+  --before: 0px;
+  --after: 0px;
+  position: relative;
+}
+.r-logo-row[data-before] {
+  --before: 96px;
+}
+.r-logo-row[data-after] {
+  --after: 96px;
+}
+/* The padding keeps focus rings inside the clipped scroll area. */
 .r-ormawa-list {
+  display: flex;
+  gap: 48px;
+  margin: -6px;
+  padding: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 var(--before),
+    #000 calc(100% - var(--after)),
+    transparent
+  );
+}
+.r-ormawa-list::-webkit-scrollbar {
+  display: none;
+}
+.r-logo-row:is([data-before], [data-after]) .r-ormawa-list {
+  cursor: grab;
+}
+.r-ormawa-list[data-dragging] {
+  user-select: none;
+}
+.r-logo-row .r-ormawa-list[data-dragging],
+.r-ormawa-list[data-dragging] > a {
+  cursor: grabbing;
+}
+.r-logo-row > button {
+  position: absolute;
+  top: 36px;
   display: grid;
-  grid-template-columns: repeat(auto-fill, 112px);
-  gap: 32px 48px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--r-line);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--r-green);
+  cursor: pointer;
+}
+.r-logo-row > button:hover {
+  border-color: var(--r-green);
+  background: var(--r-green);
+  color: #fff;
+}
+.r-logo-row > .before {
+  left: 0;
+}
+.r-logo-row > .after {
+  right: 0;
+}
+.r-logo-row > button svg {
+  width: 20px;
+  height: 20px;
+}
+@media (pointer: coarse) {
+  .r-ormawa-list {
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 6px;
+  }
+  .r-ormawa-list > a {
+    scroll-snap-align: start;
+  }
 }
 .r-ormawa-list > a {
+  flex: 0 0 112px;
   display: grid;
+  align-content: start;
   justify-items: center;
   gap: 12px;
   text-align: center;
@@ -1101,9 +1177,19 @@ main > .listing-hero p {
   .r-survey {
     padding: 24px;
   }
+  /* The row runs to both screen edges, where a cut logo invites a swipe. */
   .r-ormawa-list {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px 12px;
+    gap: 12px;
+    margin-inline: -20px;
+    padding-inline: 20px;
+    scroll-padding-inline: 20px;
+    mask-image: none;
+  }
+  .r-ormawa-list > a {
+    flex-basis: 96px;
+  }
+  .r-logo-row > button {
+    display: none;
   }
   .r-ormawa-list > a > :first-child {
     width: 84px;

@@ -44,7 +44,6 @@ const reveals: Reveal[] = [
     selector: [
       '.r-lead',
       '.r-survey',
-      '.r-ormawa-list > a',
       '.v4-pub-grid > article',
       '.v5-program-grid > article',
       '.v5-study-cards > article',
@@ -83,6 +82,14 @@ const reveals: Reveal[] = [
     to: { opacity: 1, transform: 'none' },
     duration: 600,
     delay: 150,
+  },
+  {
+    // All at once: a logo outside the row's edge must be ready when it slides in.
+    selector: '.r-ormawa-list > a',
+    from: { opacity: 0, transform: 'scale(0.5)' },
+    to: { opacity: 1, transform: 'none' },
+    duration: 600,
+    watchParent: true,
   },
   {
     selector: [

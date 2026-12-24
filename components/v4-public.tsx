@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import { ArrowRight, Search, Send } from 'lucide-react';
 import { PublicHeader } from './public-header';
 import { LogoPhilosophy } from './logo-philosophy';
+import { LogoRow } from './logo-row';
 import { TeamPhoto } from './team-photo';
 import { PublicFooter } from './public-footer';
 import { PublicComments } from './public-comments';
@@ -236,8 +237,8 @@ export function V4Home() {
               Kenali semua ORMAWA <ArrowRight />
             </Link>
           </header>
-          <div className="r-ormawa-list">
-            {data.organizations.slice(0, 8).map((item) => (
+          <LogoRow>
+            {data.organizations.map((item) => (
               <Link href={`/ormawa/${item.slug}`} key={item.slug}>
                 <OrganizationLogo
                   name={item.name}
@@ -247,7 +248,7 @@ export function V4Home() {
                 <b>{item.shortName || item.name}</b>
               </Link>
             ))}
-          </div>
+          </LogoRow>
         </section>
       )}
     </PublicFrame>
