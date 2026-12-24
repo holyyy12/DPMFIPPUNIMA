@@ -77,6 +77,8 @@ export default defineConfig(async () => {
           },
         ],
         vercel: {
+          // Singapore: next to the database and the closest to the readers.
+          functions: { regions: ['sin1'] },
           config: {
             version: 3,
             // Just after the database writes its reminder at 08.00 WITA.
