@@ -1,11 +1,12 @@
 'use client';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import { useMouseDrag } from './use-mouse-drag';
 
 /** One row of logos that moves sideways by swipe, mouse drag or arrow. */
 export function LogoRow({ children }: { children: React.ReactNode }) {
   const list = useRef<HTMLDivElement>(null);
-  const drag = useRef({ active: false, moved: false, x: 0, left: 0 });
+  const drag = useMouseDrag();
   const [more, setMore] = useState({ before: false, after: false });
 
   useEffect(() => {
@@ -39,54 +40,13 @@ export function LogoRow({ children }: { children: React.ReactNode }) {
         : 'smooth',
     });
   };
-  const release = () => {
-    drag.current.active = false;
-    list.current?.removeAttribute('data-dragging');
-  };
-
   return (
     <div
       className="r-logo-row"
       data-before={more.before || undefined}
       data-after={more.after || undefined}
     >
-      <div
-        className="r-ormawa-list"
-        ref={list}
-        onPointerDown={(event) => {
-          // Touch already scrolls by itself; only the mouse needs help.
-          drag.current = {
-            active: event.pointerType === 'mouse' && event.button === 0,
-            moved: false,
-            x: event.clientX,
-            left: event.currentTarget.scrollLeft,
-          };
-        }}
-        onPointerMove={(event) => {
-          const state = drag.current;
-          if (!state.active) return;
-          const distance = event.clientX - state.x;
-          if (!state.moved) {
-            if (Math.abs(distance) < 6) return;
-            state.moved = true;
-            event.currentTarget.setPointerCapture(event.pointerId);
-            event.currentTarget.setAttribute('data-dragging', '');
-          }
-          event.currentTarget.scrollLeft = state.left - distance;
-        }}
-        onPointerUp={release}
-        onPointerCancel={release}
-        onPointerLeave={release}
-        onDragStart={(event) => event.preventDefault()}
-        onClickCapture={(event) => {
-          // Letting go after a drag must not open the logo under the mouse.
-          // The keyboard sends detail 0 and always opens it.
-          if (!drag.current.moved || event.detail === 0) return;
-          drag.current.moved = false;
-          event.preventDefault();
-          event.stopPropagation();
-        }}
-      >
+      <div className="r-ormawa-list" ref={list} {...drag}>
         {children}
       </div>
       {more.before && (

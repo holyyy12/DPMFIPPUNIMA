@@ -205,7 +205,10 @@ export function ProgramDetailPage({ slug }: { slug: string }) {
           <article>
             <h2>Publikasi program</h2>
             <p>{program.updateNote}</p>
-            <ContentGallery items={contentMedia(program)} />
+            <ContentGallery
+              items={contentMedia(program)}
+              title={program.title}
+            />
           </article>
           <aside>
             <h2>Progres</h2>
@@ -712,6 +715,7 @@ export function OrmawaProfile({ slug }: { slug: string }) {
           <h2>Galeri ORMAWA</h2>
           <ContentGallery
             items={Array.isArray(item.contact?.media) ? item.contact.media : []}
+            title={item.name}
           />
           <ContentGallery
             items={gallery.map((content) => ({
@@ -719,6 +723,7 @@ export function OrmawaProfile({ slug }: { slug: string }) {
               name: `Dokumentasi ${item.name}`,
               mimeType: 'image/jpeg',
             }))}
+            title={item.name}
           />
           {!gallery.length && !Array.isArray(item.contact?.media) && (
             <p>Belum ada galeri yang dipublikasikan.</p>

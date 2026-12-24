@@ -30,6 +30,7 @@ const reveals: Reveal[] = [
   {
     selector: [
       '.r-photo',
+      '.r-mosaic button > img',
       '.v5-program-media',
       '.r-leaders > article > img',
       '.v4-article-image',

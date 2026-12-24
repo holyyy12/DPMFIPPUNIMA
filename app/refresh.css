@@ -4112,3 +4112,271 @@ main > .search-results {
     flex: 1;
   }
 }
+
+/* Photos of one entry: a tight mosaic, whole photos open in the viewer. */
+.r-mosaic {
+  container-type: inline-size;
+  margin-block: 24px;
+}
+.r-mosaic > div {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  overflow: hidden;
+  border-radius: var(--r-card);
+}
+.r-mosaic button {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: #e3eae6;
+  cursor: zoom-in;
+}
+.r-mosaic button:focus-visible {
+  outline: 3px solid var(--r-gold);
+  outline-offset: -3px;
+}
+.r-mosaic img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+.r-mosaic button > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #041c15a6;
+  color: #fff;
+  font-family: var(--font-display), sans-serif;
+  font-size: 28px;
+  font-weight: 600;
+}
+.r-mosaic:is([data-count='1'], [data-count='3'], [data-count='5'])
+  button:first-child {
+  grid-column: 1 / -1;
+  aspect-ratio: 16 / 10;
+}
+.r-mosaic[data-count='1'] button:first-child {
+  aspect-ratio: auto;
+}
+.r-mosaic[data-count='1'] img {
+  height: auto;
+  max-height: 560px;
+}
+@container (min-width: 560px) {
+  .r-mosaic[data-count='3'] > div {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .r-mosaic[data-count='5'] > div {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .r-mosaic:is([data-count='3'], [data-count='5']) button:first-child {
+    grid-area: 1 / 1 / span 2 / span 2;
+    height: 100%;
+    aspect-ratio: auto;
+  }
+}
+.v4-admin .r-mosaic {
+  max-width: 280px;
+  margin-block: 8px;
+}
+
+/* Photo viewer: the night surface, one photo per screen. */
+html:has(.r-viewer[open]) {
+  overflow: hidden;
+}
+.r-viewer {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: #03140f;
+  color: #fff;
+}
+.r-viewer[open] {
+  display: flex;
+  flex-direction: column;
+}
+.r-viewer header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 12px 12px 20px;
+}
+.r-viewer header p {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+}
+.r-viewer header span {
+  flex: none;
+  color: var(--r-gold);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.r-viewer header b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.r-viewer :is(header, .r-viewer-stage) > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #ffffff2e;
+  border-radius: 50%;
+  background: #03140fb3;
+  color: #fff;
+  cursor: pointer;
+}
+.r-viewer :is(header, .r-viewer-stage) > button:hover {
+  border-color: var(--r-gold);
+  color: var(--r-gold);
+}
+.r-viewer button:focus-visible {
+  outline: 2px solid var(--r-gold);
+  outline-offset: 2px;
+}
+.r-viewer :is(header, .r-viewer-stage) svg {
+  width: 20px;
+  height: 20px;
+}
+.r-viewer-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.r-viewer-stage > button {
+  position: absolute;
+  top: calc(50% - 22px);
+}
+.r-viewer-stage > .before {
+  left: 20px;
+}
+.r-viewer-stage > .after {
+  right: 20px;
+}
+.r-viewer-stage > button:disabled {
+  visibility: hidden;
+}
+.r-viewer-track {
+  display: flex;
+  height: 100%;
+  overflow: auto hidden;
+  overscroll-behavior: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+.r-viewer-track::-webkit-scrollbar {
+  display: none;
+}
+.r-viewer-track[data-dragging] {
+  scroll-snap-type: none;
+  cursor: grabbing;
+  user-select: none;
+}
+.r-viewer-track figure {
+  display: flex;
+  flex: 0 0 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: 0 88px;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+.r-viewer-track img {
+  display: block;
+  min-height: 0;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+}
+.r-viewer-track figcaption {
+  flex: none;
+  max-width: 70ch;
+  color: #c5d8d0;
+  font-size: 15px;
+  text-align: center;
+}
+.r-viewer-strip {
+  position: relative;
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding: 16px 20px calc(16px + env(safe-area-inset-bottom, 0px));
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.r-viewer-strip > button {
+  flex: none;
+  width: 64px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: #0d3227;
+  opacity: 0.5;
+  cursor: pointer;
+}
+.r-viewer-strip > button:first-child {
+  margin-left: auto;
+}
+.r-viewer-strip > button:last-child {
+  margin-right: auto;
+}
+.r-viewer-strip > button:is(:hover, [aria-current]) {
+  opacity: 1;
+}
+.r-viewer-strip > button[aria-current] {
+  box-shadow: 0 0 0 2px var(--r-gold);
+}
+.r-viewer-strip img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 700px) {
+  .r-viewer-track figure {
+    padding: 0 12px;
+  }
+}
+/* Fingers swipe, so the arrows would only cover the photo. */
+@media (max-width: 700px), (pointer: coarse) {
+  .r-viewer .r-viewer-stage > button {
+    display: none;
+  }
+}

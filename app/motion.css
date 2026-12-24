@@ -361,6 +361,63 @@
   .r-dock a.active > span {
     animation: m-dock 0.4s var(--m-ease) backwards;
   }
+  .r-mosaic img {
+    transition: scale 0.6s var(--m-ease);
+  }
+  @media (hover: hover) {
+    .r-mosaic button:hover > img {
+      scale: 1.05;
+    }
+  }
+  .r-viewer[open] {
+    animation: m-viewer 0.25s ease-out;
+  }
+  /* A photo opens from the shield of the crest, as it does on the pages. */
+  .r-viewer-track img[data-first] {
+    animation: m-shield 0.7s var(--m-ease);
+  }
+  .r-viewer-strip > button {
+    transition: opacity 0.2s ease;
+  }
+  @keyframes m-viewer {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes m-shield {
+    from {
+      clip-path: polygon(
+        50% 0%,
+        70% 9%,
+        92% 12%,
+        92% 46%,
+        87% 66%,
+        74% 84%,
+        50% 100%,
+        26% 84%,
+        13% 66%,
+        8% 46%,
+        8% 12%,
+        30% 9%
+      );
+    }
+    to {
+      clip-path: polygon(
+        50% 0%,
+        75% 0%,
+        100% 0%,
+        100% 50%,
+        100% 75%,
+        100% 100%,
+        50% 100%,
+        0% 100%,
+        0% 75%,
+        0% 50%,
+        0% 0%,
+        25% 0%
+      );
+    }
+  }
   @keyframes m-dock {
     from {
       translate: 0 12px;

@@ -554,7 +554,10 @@ export function V4PublicationDetail({ slug }: { slug: string }) {
                     {b.text}
                   </p>
                 ))}
-              <ContentGallery items={contentMedia(article)} />
+              <ContentGallery
+                items={contentMedia(article)}
+                title={article.title}
+              />
               <PublicComments slug={article.slug} />
             </>
           )}
